@@ -31,8 +31,8 @@
 </aside>
 <main>
 <h1>Where a driving model looks: visualising HiP-AD's deformable attention</h1>
-<p class="meta">2026 &middot; End-to-end autonomous driving research, started during my research internship at National Chung Cheng University, Taiwan &middot; Python, PyTorch, mmdetection3d, CUDA, matplotlib</p>
-<p class="lead">An end-to-end driving model takes camera images in and gives a planned path out, with nothing hand-written in between. That makes it hard to ask the obvious question: <em>what did it look at before it decided?</em> For HiP-AD, the model I build on, the answer can be read out exactly, so I wrote a tool to record it and draw it.</p>
+<p class="meta">2026 &middot; Personal exploration of a published driving model (HiP-AD, by Nullmax) &middot; Python, PyTorch, mmdetection3d, CUDA, matplotlib</p>
+<p class="lead">An end-to-end driving model takes camera images in and gives a planned path out, with nothing hand-written in between. That makes it hard to ask the obvious question: <em>what did it look at before it decided?</em> I came across the HiP-AD paper from Nullmax and liked its idea of <em>deformable attention</em>, because with it that question has an exact answer. I wanted to see it in action, so I wrote a tool that records where their released model looks and draws it.</p>
 <figure>
 <a href="/assets/hipad-attention-viz/ped-plan-query.jpg"><img src="/assets/hipad-attention-viz/ped-plan-query.jpg" alt="Six camera images in fog with coloured dots clustered around a child crossing ahead in the front camera, and a bird's-eye view on the right showing the planned path and the same dots" width="100%"></a>
 <figcaption>Click any figure for full size. A child crossing 6.4&nbsp;m ahead in fog, car stopped. Each dot is a spot where one of the planner's queries reads the images; brighter means more weight. 99% of the weight that lands inside an image is in the front camera, along the path the car would take.</figcaption>
@@ -160,7 +160,7 @@
 <li><strong>A plausible picture can still be wrong.</strong> The re-sorted queries and the invisible samples would both have produced figures that looked fine and meant something else. Tests that check the recording against the model caught them.</li>
 <li><strong>Pictures find questions that metrics miss.</strong> The 1/6 visible-weight pattern and the lost child came from looking, not from a score.</li>
 </ul>
-<p class="note">Model: the public HiP-AD stage-2 checkpoint (<a href="https://github.com/nullmax-vision/hip-ad">nullmax-vision/hip-ad</a>). Data: Bench2Drive validation clips. Hardware: a PC with two RTX 3070 8&nbsp;GB, November 2026. The tool's code is in a private research repository for now.</p>
+<p class="note">Model: the public HiP-AD stage-2 checkpoint (<a href="https://github.com/nullmax-vision/hip-ad">nullmax-vision/hip-ad</a>). Data: Bench2Drive validation clips. Hardware: a PC with two RTX 3070 8&nbsp;GB, November 2026. HiP-AD is Nullmax's model: I used their released checkpoint as it is and did not train or change it. The visualisation tool's code is not public yet.</p>
 </main>
 </div>
 <footer><div class="bar">
