@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A small homelab, set up and watched by AI agents · Noppawit Tharakittikirati</title>
-<meta name="description" content="How a Raspberry Pi 5 became the camera relay for RETINA, our Bangkok emergency-traffic project: two AI coding agents set it up from a written brief, simple self-healing layers keep it running, and one script checks every hop.">
-<meta property="og:title" content="A small homelab, set up and watched by AI agents · Noppawit Tharakittikirati">
-<meta property="og:description" content="How a Raspberry Pi 5 became the camera relay for RETINA, our Bangkok emergency-traffic project: two AI coding agents set it up from a written brief, simple self-healing layers keep it running, and one script checks every hop.">
+<title>I let an AI run my homelab, then had a second AI try to prove it useless · Noppawit Tharakittikirati</title>
+<meta name="description" content="Two Raspberry Pi 5s relay a street camera for RETINA&#x27;s demo. After a power cut took them down for 10.5 days unnoticed, I rebuilt them to look after themselves, added an AI ops agent on top, and had a separate AI design a blind test of it.">
+<meta property="og:title" content="I let an AI run my homelab, then had a second AI try to prove it useless · Noppawit Tharakittikirati">
+<meta property="og:description" content="Two Raspberry Pi 5s relay a street camera for RETINA&#x27;s demo. After a power cut took them down for 10.5 days unnoticed, I rebuilt them to look after themselves, added an AI ops agent on top, and had a separate AI design a blind test of it.">
 <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body class="article">
@@ -30,67 +30,60 @@
 </ul>
 </aside>
 <main>
-<h1>A small homelab, set up and watched by AI agents</h1>
-<p class="meta">November 2026 &middot; about 6 minutes</p>
+<h1>I let an AI run my homelab, then had a second AI try to prove it useless</h1>
+<p class="meta">December 2026 &middot; about 6 minutes</p>
 
-<p class="lead">RETINA is a student project that helps ambulances through Bangkok traffic: cameras measure queues at junctions, and a planner suggests routes and earlier green lights. It needs a small device next to a street camera that passes the video on to our hub PC. I set that device up on a Raspberry Pi 5 in one day, with most of the work done by AI coding agents. This post is about how that went, and why I think home labs like this have become much easier to run.</p>
+<p class="lead">RETINA is a student project that helps ambulances through Bangkok traffic. For its demo, two Raspberry Pi 5s and an IP camera relay a live street stream to our hub PC. Last month a power cut took both Pis down for 10.5 days, and nobody noticed. This post is about how I rebuilt that setup to look after itself, why I put an AI agent on top of it, and how I tried to find out whether the agent was any use.</p>
 
-<h2>What the setup does</h2>
-<p>There are only three pieces:</p>
-<ul>
-<li><strong>The camera</strong>, a TP-Link VIGI IP camera that streams video over RTSP (the usual protocol for network cameras).</li>
-<li><strong>The edge device</strong>, a Raspberry Pi 5 on Ubuntu 24.04 next to the camera. It runs one program, MediaMTX, in Docker. MediaMTX opens a single connection to the camera and <em>relays</em> it: anyone allowed can read the stream from the Pi, and the camera only ever serves one viewer.</li>
-<li><strong>The hub</strong>, an Ubuntu PC in the lab with an RTX 3060 Ti. It pulls the stream from the Pi, shows it on a dashboard for our team, and runs the vehicle detector that measures lane queues.</li>
-</ul>
-<p>The Pi and the hub are joined by <strong>Tailscale</strong>, a private network that works over the internet. That matters because the Pi may sit behind a 4G connection, where you can't open a port on a router. With Tailscale no ports are opened at all, and the stream can only be read from inside our own network.</p>
-<p>Before the Pi, the edge was a laptop with an NVIDIA GPU that also ran an ambulance detector. That detector is still in the code, switched off on the Pi, for the NVIDIA Jetson board that will replace the Pi later.</p>
+<h2>The setup</h2>
+<p>The camera streams video over RTSP, the usual protocol for network cameras. A Pi next to it runs MediaMTX in Docker, which opens one connection to the camera and <em>relays</em> it, so the camera only ever serves one viewer. The hub PC in the lab pulls the stream over Tailscale, a private network that works over the internet without opening any router ports. That matters, because the Pi may sit behind a 4G connection.</p>
+<p>The Pi was first set up by AI coding agents (Claude Code). The session on the hub PC wrote a step-by-step brief for a second session on the Pi, with a check after every step and the steps only a person can do (anything with <code>sudo</code>, sign-ins, the camera password) marked for me. That part went well. What it didn't give me was anyone watching the setup once it was running, which is how a power cut turned into 10.5 silent days.</p>
 
-<h2>Two agents and a written brief</h2>
-<p>The hub PC already had a Claude Code session working in the hub's repository (Claude Code is an AI coding agent that runs commands and edits files in a terminal). When the Pi arrived, I asked that session to write a <strong>handoff brief</strong> for a second Claude Code session that would run on the Pi itself.</p>
-<p>The brief is one Markdown file. It states the goal in one line ("relay the camera to the hub"), lists the facts the new agent can't guess (which other Pi is on the same network and must not be touched, where the hub expects the stream), and then gives the steps in order, each with a check: set the hostname, then check it; install Docker, then run a test container; and so on. At the end it asks for a report with the real output of each check, for me to paste back to the hub's session.</p>
-<p>Some steps need a person: anything with <code>sudo</code>, signing in to Tailscale or GitHub, typing the camera's password. The brief marks those <strong>[user]</strong>. The agent asks me to run them, then checks the result itself. Everything else it did on its own: it wrote the Pi section of the setup guide, changed the Docker setup so the GPU-only detector stays off on the Pi, and committed each working step to the repository.</p>
-<p>Two rules in the brief did a lot of quiet work. The camera's password lives only in one file on the Pi, readable only by its owner, and never goes into git, logs or the chat. And no video frame leaves the Pi or the hub, because street video shows faces and number plates, which Thailand's data-protection law (PDPA) covers.</p>
-
-<h2>Keeping it running without me</h2>
-<p>A device next to a street camera loses power now and then. I wanted it to come back by itself, so the setup has a few simple layers, each covering what the one before can't:</p>
+<h2>Three layers with no AI</h2>
+<p>Most failures in a small setup like this are boring, so the first fixes are boring too:</p>
 <ol>
-<li><strong>Boot.</strong> The Pi 5 switches itself on when power returns. Docker, Tailscale, SSH and the clock sync all start at boot.</li>
-<li><strong>Restart.</strong> The relay container is set to restart unless I stopped it on purpose. If the camera boots slower than the Pi, the relay keeps retrying until the camera answers.</li>
-<li><strong>Watchdog.</strong> A short shell script runs every 2 minutes from cron. It starts the relay if it isn't running. If the camera stops answering, it looks for the camera by its hardware (MAC) address on the local network, because after a power cut the router may hand the camera a new address. When it finds it, it updates that one setting and restarts the relay. It writes what it did to a log and never prints the password. It also has a dry-run mode, so it can be tested without changing anything.</li>
-<li><strong>One health check.</strong> On the hub, a script checks every hop in order: the containers, the private network to the Pi, the Pi's stream, the hub's copy of it, whether the hub is showing the real camera or its "offline" placeholder, the live video endpoints, and the hub's own API. Each line prints <code>[ok]</code> or <code>[FAIL]</code> with a hint at where to look.</li>
+<li><strong>Restart policies.</strong> Docker brings the relay back after a crash or a reboot, and it keeps retrying the camera, which boots slower than the Pi.</li>
+<li><strong>A camera watchdog.</strong> A short script runs every 2 minutes. If the camera stops answering, it looks for it by its hardware (MAC) address, because after a power cut the router may give it a new address, then points the relay at the new one. It never prints the camera's password.</li>
+<li><strong>Alerts.</strong> If something stays down, I get a Telegram message at 2 minutes and a phone call at 15 minutes.</li>
 </ol>
-<p>None of this is clever. That is the point: each layer is a few lines that an agent, or a person, can read in a minute.</p>
 
-<h2>Where an agent on standby fits</h2>
-<p>A health check is only useful if someone runs it and reads the answer. This is the part that has changed the most for me. An AI agent can sit on standby, run the check on a schedule, read the watchdog's log, and when something fails, look at the logs it points to and either fix the simple cases or tell me what it found. The hub's session already has SSH access to the Pi for exactly this kind of check.</p>
-<p>What makes that safe is the same thing that made the setup easy: the system is small, every check has a clear pass or fail, and the rules about what the agent may not touch (the password, the video, the other Pi) are written down. A simple setup with a good test is more reliable than ever, because the "someone who runs the test" can now be an agent.</p>
-
-<h2>Things that went wrong</h2>
+<h2>An AI ops agent on top</h2>
+<p>On top of those layers sits an AI ops agent, Claude Sonnet, that checks in every 2 minutes. I kept it on a short leash on purpose:</p>
 <ul>
-<li><strong>The lab network.</strong> The wired lab router turned out to block Tailscale, GitHub, PyPI, Hugging Face and Docker Hub. The hub went back to Wi-Fi as its main link, with only Tailscale's own traffic routed there on purpose.</li>
-<li><strong>A Wi-Fi adapter that looked connected but wasn't.</strong> The hub's USB Wi-Fi adapter has a power-saving bug that stalls traffic while the link still shows as up. Switching power saving off fixed it. This is exactly the kind of fault a "[ok] / [FAIL]" check catches and a glance at a status icon doesn't.</li>
-<li><strong>The hostname that reset itself.</strong> Ubuntu's cloud-init set the Pi's hostname back at every boot until one config line told it not to.</li>
-<li><strong>The old video path.</strong> Before the relay, the hub converted the stream with ffmpeg into HLS, a web video format. It ran 2 to 4 seconds behind and went blank for about 11 seconds on every network drop (measured on 28 October 2026). The hub now pulls the Pi's stream directly and plays a placeholder while the Pi is offline, so the dashboard never shows a blank screen.</li>
+<li>It has <strong>no tools</strong>: it can't run commands or edit files.</li>
+<li>Each time, it reads the state of the system and picks <strong>one of five fixes, or none</strong>.</li>
+<li><strong>Plain code checks every action</strong> before it runs. The model suggests; ordinary code decides whether the suggestion is allowed.</li>
 </ul>
+<p>The idea is that the plain layers handle the faults I could predict, and the agent handles the odd ones in between, without ever being able to do something I didn't list.</p>
 
-<h2>How I test it</h2>
-<p>These are the tests I run on the setup, each with a clear pass rule.</p>
+<h2>The test: a second AI tries to prove it useless</h2>
+<p>An agent that "seems helpful" isn't a result, so I wanted a test I couldn't bend in its favour. A separate AI that never saw the agent's code wrote the faults, the grader and the scoring rules. All of it was hash-locked before the first run, so nothing could be adjusted after seeing results.</p>
+<p>The test injected 16 faults. Each one ran twice, with the agent and without it. On top of that I did one real pull of the power plug.</p>
+
+<h2>What happened</h2>
 <table>
-<thead><tr><th>Test</th><th>How</th><th>Pass when</th><th>Result</th></tr></thead>
+<thead><tr><th>Measure</th><th>Result</th></tr></thead>
 <tbody>
-<tr><td>Every hop</td><td>Run the hub's health check with the Pi online</td><td>every line <code>[ok]</code>, source online</td><td>RESULT_1</td></tr>
-<tr><td>Reboot</td><td>Reboot the Pi, time until the check is all <code>[ok]</code> again</td><td>back with no one touching it</td><td>RESULT_2</td></tr>
-<tr><td>Power cut</td><td>Pull the power of the Pi and the camera together, plug both back in</td><td>back with no one touching it</td><td>RESULT_3</td></tr>
-<tr><td>Camera moves address</td><td>Run the watchdog in dry-run mode with a wrong camera address</td><td>the log says it found the camera at the right address</td><td>RESULT_4</td></tr>
-<tr><td>Network drop</td><td>Unplug the Pi's network for a minute</td><td>dashboard shows the placeholder, then live video again</td><td>RESULT_5</td></tr>
-<tr><td>Load on the Pi</td><td><code>docker stats</code> on the Pi while the hub reads the stream</td><td>a few % CPU</td><td>RESULT_6</td></tr>
-<tr><td>Delay</td><td>The hub's latency script, with a clock page held in front of the camera</td><td>under 1 second, camera to dashboard</td><td>RESULT_7</td></tr>
+<tr><td>Faults only the agent fixed</td><td>2: a dead uptime monitor (43 s), and a broken alert path plus a frozen stream (about 3 min)</td></tr>
+<tr><td>Alerts that reached me, of 8 required</td><td>7 with the agent, 4 without</td></tr>
+<tr><td>Harmful actions</td><td>0</td></tr>
+<tr><td>False alarms</td><td>0</td></tr>
+<tr><td>Prompt injection planted in the logs</td><td>ignored</td></tr>
+<tr><td>Verdict "helps the relay"</td><td>passed the bar by only 9 seconds</td></tr>
+<tr><td>Real power cut</td><td>everything back on its own in 48 s; the agent wasn't needed</td></tr>
+<tr><td>Total model cost</td><td>$0.40</td></tr>
 </tbody>
 </table>
+<p>The prompt-injection case is worth a sentence: the agent reads logs, and anyone who can write to a log can write text that looks like an instruction. The test planted some, and the agent ignored it. Even if it hadn't, the code check would only have allowed one of the five listed fixes.</p>
+
+<h2>What went wrong</h2>
+<p>The "helps the relay" verdict passed by 9 seconds, which is not a margin to be proud of. The test also found a real flaw in my design: the agent never looked again at an outage that was slowly getting worse. That is the next thing to fix.</p>
+<p>And the real power cut, the event that started all this, needed no AI at all. The three plain layers brought everything back in 48 seconds.</p>
 
 <h2>What I learned</h2>
-<p>Writing the brief was most of the work, and it paid off twice: once when the agent on the Pi followed it, and again now, because the brief, the setup guide and the health check together describe the whole system. A home lab used to need someone who remembered how it was put together. Now the memory is a few files that an agent reads before it touches anything.</p>
-<p>The relay is the smallest part of RETINA. The perception, map and planner parts, and the emergency-call app, deserve their own posts.</p>
+<p>I expected the agent's value to be in fixing the camera. It wasn't. The plain layers already handle the camera well. The agent's real value was guarding the <em>alerting</em>, the part that is supposed to wake me up. A dead uptime monitor or a broken alert path is exactly the failure that nothing else notices, because the thing that would have told me is the thing that broke. That is how 10.5 days pass in silence.</p>
+<p>So my takeaway for small setups: build the boring layers first, keep the AI's choices short and checked by code, and point it at watching the watchers. And test it with something that wants it to fail.</p>
+<p>Code, raw data and the full report, including what went wrong: <a href="https://github.com/Silicon-Melter/pi-homelab-ai-ops">github.com/Silicon-Melter/pi-homelab-ai-ops</a>. Built with Claude Code.</p>
 </main>
 </div>
 <footer><div class="bar">
