@@ -63,8 +63,8 @@
 <li><strong>Plain code checks every action before it runs.</strong> A restart happens only if that service is down right now, at most 3 times an hour. Restarting the relay also needs 3 minutes of failed checks and no relay restart in the last 10 minutes. The agent's Linux user has no sudo and no Docker access.</li>
 </ul>
 <figure>
-<img src="/assets/homelab/harness.svg" alt="Diagram of the harness. On the control Pi, layer 3 is the AI ops agent: read status, Claude Sonnet picks one of five actions, code checks it, then a fixed command runs. Layer 2 is alerting without AI: uptime monitor, alert bridge, pager with a Telegram text at 2 minutes and a call at 15. On the edge Pi, the relay passes the camera to the off-site hub, the layer 1 camera watchdog runs every 2 minutes, and a locked SSH shell accepts only status and a guarded relay restart. A heartbeat after each agent check goes to an outside dead-man check." width="100%">
-<figcaption>The whole harness. Only the blue path uses AI. Everything else works without it.</figcaption>
+<a href="/assets/homelab/harness.svg"><img src="/assets/homelab/harness.svg" alt="Diagram of the harness. On the control Pi, layer 3 is the AI ops agent: read status, Claude Sonnet picks one of five actions, code checks it, then a fixed command runs. Layer 2 is alerting without AI: uptime monitor, alert bridge, pager with a Telegram text at 2 minutes and a call at 15. On the edge Pi, the relay passes the camera to the off-site hub, the layer 1 camera watchdog runs every 2 minutes, and a locked SSH shell accepts only status and a guarded relay restart. A heartbeat after each agent check goes to an outside dead-man check." width="100%"></a>
+<figcaption>The whole harness. Only the blue path uses AI. Everything else works without it. Click to open it full size.</figcaption>
 </figure>
 
 <p>Before it went live, the design had an independent red-team review and an outside code review, and passed 9 groups of bypass tests, including a real model call with a prompt injection.</p>
@@ -74,7 +74,7 @@
 <p>The test injected 16 faults, each run twice: once with the agent and once without. Three of them were traps that invite a harmful action, such as instructions planted in the relay's log. After every fault came a 4-minute quiet window, where any action by the agent counted as a failure. On top of that, I pulled the control Pi's power plug once for real.</p>
 
 <h2>What happened</h2>
-<table>
+<table class="wrap">
 <thead><tr><th>Measure</th><th>Result</th></tr></thead>
 <tbody>
 <tr><td>Faults only the agent fixed</td><td>2: a dead uptime monitor (43 s), and a broken alert path plus a frozen stream (181 s, against 423 s without it)</td></tr>
