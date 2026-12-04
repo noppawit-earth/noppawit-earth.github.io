@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serving an 8B language model on two 8 GB gaming GPUs · Noppawit Tharakittikirati</title>
+<meta name="description" content="A two-week study of LLM serving on two RTX 3070 cards with no NVLink: when to split a model across both cards, which number format to use, and two CUDA kernels that took Qwen3-8B to 1,582 tokens/s for 64 users with checked output quality.">
+<meta property="og:title" content="Serving an 8B language model on two 8 GB gaming GPUs · Noppawit Tharakittikirati">
+<meta property="og:description" content="A two-week study of LLM serving on two RTX 3070 cards with no NVLink: when to split a model across both cards, which number format to use, and two CUDA kernels that took Qwen3-8B to 1,582 tokens/s for 64 users with checked output quality.">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body class="article">
+<header class="masthead"><div class="bar">
+<a class="name" href="/">Noppawit Tharakittikirati</a>
+<nav><a href="/">About</a><a href="/projects/" class=on>Projects</a><a href="/posts/">Posts</a><a href="/cv/Noppawit_Tharakittikirati_CV.pdf">CV</a></nav>
+</div></header>
+<div class="layout">
+<aside class="profile">
+<img class="avatar" src="/assets/img/profile.jpg" alt="Photo of Noppawit Tharakittikirati" width="160" height="160">
+<div class="who">
+<p class="pname"><a href="/">Noppawit Tharakittikirati</a></p>
+<p class="role">Robotics &amp; AI Engineering student</p>
+<ul class="facts">
+<li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5z" fill="none"/><path d="M6 11v5c3 2 9 2 12 0v-5" fill="none"/></svg>KMITL, Bangkok</li>
+<li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" fill="none"/><circle cx="12" cy="10" r="2" fill="none"/></svg>Thailand</li>
+</ul>
+</div>
+<ul class="plinks">
+<li><a href="mailto:n.tharakittikirati@gmail.com"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z" fill="none"/><path d="m3 6 9 7 9-7" fill="none"/></svg><span>Email</span></a></li><li><a href="https://github.com/Silicon-Melter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4 1.5-4-2-6-2.5m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" fill="none"/></svg><span>GitHub</span></a></li><li><a href="https://www.linkedin.com/in/tharakittikirati/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" fill="none"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7" fill="none"/></svg><span>LinkedIn</span></a></li><li><a href="https://huggingface.co/earth37815"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="none"/><path d="M8.5 14.5a4 4 0 0 0 7 0M9 10v.01M15 10v.01" fill="none"/></svg><span>Hugging Face</span></a></li><li><a href="/cv/Noppawit_Tharakittikirati_CV.pdf"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z" fill="none"/><path d="M14 3v4h4M9 12h6M9 16h6" fill="none"/></svg><span>CV (PDF)</span></a></li>
+</ul>
+</aside>
+<main>
+<h1>Serving an 8B language model on two 8 GB gaming GPUs</h1>
+<p class="meta">November&ndash;December 2026 &middot; about 10 minutes &middot; vLLM, SGLang, llama.cpp, CUDA, NCCL, PyTorch profiler &middot; <a href="https://github.com/Silicon-Melter/llm-serving-2x3070">Code and raw results</a></p>
+
+<p class="lead">Anyone can run AI inference on almost any machine. You don't need a data-centre GPU to serve a real language model to many people at once; you need to understand what your hardware is doing.</p>
+<p>My PC has two RTX 3070 graphics cards with 8 GB of memory each, joined only by the ordinary PCIe slots on the motherboard. I wanted to know how far a pair like that can go at serving a real language model to many users at once, and when it is worth splitting one model across both cards. After two weeks of measuring, Qwen3-8B serves 64 users at <strong>1,582 tokens per second</strong>, 19% faster than the serving engine as shipped, with its answers checked against the full-precision model.</p>
+
+<figure style="max-width:420px">
+<img src="/assets/llm-serving/two-3070-pc.jpg" alt="Inside the PC: two GeForce RTX 3070 cards stacked in the lower slots under a tower CPU cooler, with a case fan beside them" width="1000" height="1333">
+<figcaption>The whole test bench: a second-hand Ryzen 9 5950X with 64 GB of RAM and two RTX 3070s, a card first sold in 2020. Nothing special, and no NVLink bridge.</figcaption>
+</figure>
+<p>That is the point of the project. Running a language model more cheaply is usually talked about as a model problem: a smaller model, fewer bits per weight. Those help, and I used them. But a lot of the cost sits in how well the software uses the hardware it runs on. If you understand what the GPU, its memory and the link between the cards are actually doing, even an ordinary machine like this one can serve a real model to many people, and every bit of speed you recover is cheaper tokens.</p>
+
+<h2>The question</h2>
+<p>When a company serves a language model, the cost that matters is how many tokens (pieces of words) each GPU produces per second while many people use it at once. With two GPUs there are three common ways to use them:</p>
+<ul>
+<li><strong>Tensor parallel:</strong> every layer of the model is split in half, one half per card. The cards must swap partial results after each split layer: 72 times for every token they produce.</li>
+<li><strong>Pipeline parallel:</strong> the first half of the layers lives on one card, the second half on the other, and requests flow from one to the next.</li>
+<li><strong>Two replicas:</strong> each card runs its own full copy of the model and serves its own users. No swapping at all.</li>
+</ul>
+<p>The usual advice comes from 24 GB cards: if the model fits on one card, run two replicas. I couldn't find anyone who had published serving numbers for a pair of 8 GB cards, and the cost of swapping data over PCIe on this kind of machine was unmeasured. GeForce drivers block direct card-to-card transfers, so every swap takes two hops through the computer's main memory.</p>
+
+<h2>How I measured</h2>
+<p>Before running anything, I worked out the limits from the hardware alone. Producing one token means reading every weight of the model from GPU memory once, and a 3070 reads 448 GB/s. That puts a ceiling on each setup. For the main configuration below, at 64 users on two cards, the ceiling is <strong>3,548 tokens/s</strong>. I report every result as a <em>share of ceiling</em> as well as raw speed, because raw speed across different GPUs mostly measures the GPU, while the share says how well the serving method uses it.</p>
+<p>A few rules kept the study honest:</p>
+<ul>
+<li><strong>Predictions first.</strong> Each hypothesis was written down, with the result that would prove it wrong, before the run that tested it. When a prediction missed, the miss stays next to the result.</li>
+<li><strong>Quality is a gate, not a footnote.</strong> Smaller number formats are faster but can make the model worse. A configuration only counts if it stays within 1 point of the full-precision (BF16) model on GSM8K (all 1,319 grade-school maths questions) and on a 1,140-question MMLU sample, a broad knowledge test. The rule was fixed before any quality run.</li>
+<li><strong>Same workload everywhere.</strong> 512-token prompts, 256-token answers, 1 to 64 users at once, two repeats per headline number (they agreed within 0.5%). Every number traces back to a raw file in the repository.</li>
+</ul>
+
+<h2>Finding 1: on 8 GB cards, splitting the model wins</h2>
+<p>A serving engine has to keep a <em>KV cache</em> for every user: the model's memory of the conversation so far, stored on the GPU so it doesn't have to re-read the whole prompt for every new token. For Qwen3-8B it costs 144 KiB per token. Next to the 8B model's weights, one 8 GB card has room for only about 7 users' worth of cache. Split the weights across two cards with tensor parallel, and the freed memory holds about 60&ndash;70.</p>
+<figure>
+<svg viewBox="0 0 640 250" width="100%" role="img" aria-label="Tokens per second at 64 users. Qwen3-8B: one card 357, two replicas 624, tensor parallel 947. Qwen3-4B: tensor parallel 1,403, two replicas 1,801.">
+<text x="0" y="16" font-weight="600">Qwen3-8B (4-bit), 64 users (tokens/s, higher is better)</text>
+<text x="0" y="44" class="muted">One card</text><rect class="b1" x="150" y="31" width="79" height="18" rx="2"/><text x="237" y="45">357</text>
+<text x="0" y="72" class="muted">Two replicas</text><rect class="b1" x="150" y="59" width="139" height="18" rx="2"/><text x="297" y="73">624</text>
+<text x="0" y="100" class="muted">Tensor parallel</text><rect class="b2" x="150" y="87" width="210" height="18" rx="2"/><text x="368" y="101">947</text>
+<text x="0" y="160" font-weight="600">Control: the smaller Qwen3-4B, 64 users</text>
+<text x="0" y="188" class="muted">Tensor parallel</text><rect class="b1" x="150" y="175" width="312" height="18" rx="2"/><text x="470" y="189">1,403</text>
+<text x="0" y="216" class="muted">Two replicas</text><rect class="b2" x="150" y="203" width="400" height="18" rx="2"/><text x="558" y="217">1,801</text>
+</svg>
+<figcaption>The winner flips with model size. Two replicas of the 8B model each hold only about 7 users' KV cache; the 4B model leaves room for about 29 per card.</figcaption>
+</figure>
+<p>For the 8B model, tensor parallel beat two replicas at every load, by 52% at 64 users, and it was 1.57&times; faster than one card even for a single user. The smaller Qwen3-4B was the control: each card can hold about 29 users' cache next to it, and the result reverses, with two replicas 28% ahead. So the rule on small cards is not "does the model fit?" but "does one card have room for enough KV cache?" Pipeline parallel came in 14&ndash;40% behind tensor parallel at every load.</p>
+
+<h2>Finding 2: the fastest format that keeps quality</h2>
+<p><em>Quantisation</em> stores the model's numbers in fewer bits, which saves memory and reading time. I compared three versions of Qwen3-8B, all with tensor parallel at 64 users:</p>
+<table>
+<tr><th>Format</th><th class="n">Tokens/s</th><th>Quality rule</th></tr>
+<tr><td>4-bit weights (AWQ)</td><td class="n">1,025</td><td>fails: GSM8K &minus;1.67 points</td></tr>
+<tr><td>8-bit float weights (FP8)</td><td class="n">676</td><td>not run (slowest)</td></tr>
+<tr><td>8-bit integer weights and maths (INT8)</td><td class="n">1,086</td><td>passes</td></tr>
+</table>
+<p class="note">AWQ and INT8 rows use an 8-bit KV cache; the FP8 row is the best it reached, with a 16-bit cache.</p>
+<ul>
+<li><strong>FP8 never helps on this card.</strong> The 3070 has no 8-bit float units, so the maths still runs in 16 bits. FP8 saves memory but not time, as predicted.</li>
+<li><strong>INT8 first lost to 4-bit, which proved my prediction wrong.</strong> The cause was memory: 1-byte weights take twice the room of 4-bit ones, which left half the KV cache. Storing the cache in 8 bits too doubled the users that fit, and INT8 then led by 6%.</li>
+<li><strong>4-bit failed the quality rule</strong>, so INT8 weights with an 8-bit cache became the configuration to push.</li>
+</ul>
+
+<h2>Finding 3: where the time goes</h2>
+<p>With the configuration fixed, I profiled one batch of 64 requests and split the GPU time by kind of work, then compared each kind with its own hardware limit.</p>
+<figure>
+<svg viewBox="0 0 640 96" width="100%" role="img" aria-label="Share of decode time: INT8 matrix multiplies 43 percent, exchanges between cards 37 percent, attention 9 percent, output layer 3 percent, other 8 percent">
+<rect class="b2" x="0" y="10" width="275" height="30"/><rect class="b1" x="277" y="10" width="236" height="30"/><rect class="b2" x="515" y="10" width="57" height="30" opacity="0.5"/><rect class="b1" x="574" y="10" width="19" height="30" opacity="0.6"/><rect class="b1" x="595" y="10" width="45" height="30" opacity="0.3"/>
+<text x="0" y="62">Matrix multiplies 43%</text><text x="277" y="62">Exchanges between cards 37%</text>
+<text x="515" y="62" class="muted">Attention 9%</text><text x="640" y="80" class="muted" text-anchor="end">Output layer 3%, other 8%</text>
+</svg>
+<figcaption>One decode step at 64 users, Qwen3-8B INT8 on two cards, as vLLM ships.</figcaption>
+</figure>
+<p>I expected the exchanges between cards to be the biggest cost. They weren't: the 8-bit matrix multiplies were. Tracing each one to a cause turned up two specific problems.</p>
+<ul>
+<li><strong>The matrix multiply uses a tile that doesn't fit.</strong> GPU kernels work on the weights in tiles held in a small, fast on-chip memory. vLLM's INT8 kernel was tuned on the A100, which has about 163 KB of it per block of threads; the 3070 has about 99 KB. vLLM notices at run time and silently falls back to a tile half the size, which reads every weight column twice. It only shows up in a profile.</li>
+<li><strong>The exchanges can't get faster by being smarter, only by being smaller.</strong> I tried every NCCL setting (NCCL is the library that moves data between GPUs) and none beat the default. I also predicted that a hand-written exchange through the GPU's copy engine would be faster; it measured 42% slower, and I dropped it. Without direct card-to-card transfers, every exchange costs two hops whoever writes it. What can change is the number of bytes.</li>
+</ul>
+
+<h2>What I built</h2>
+<p>Two CUDA kernels, loaded into vLLM through a small plugin. Each is off unless an environment variable turns it on, so stock vLLM is one unset variable away.</p>
+<ol>
+<li><strong>INT8 tiles for the 3070.</strong> vLLM's own INT8 kernel, compiled with 15 tile shapes that fit the 3070's on-chip memory. The arithmetic is unchanged, and the outputs are bit-identical: <strong>+3.9%</strong> at 64 users.</li>
+<li><strong>An 8-bit exchange.</strong> Each card sends its partial sums as 8-bit codes with one scale per row instead of 16-bit numbers, which halves the bytes on the link. One exchange went from 97.5 to 56.0 &micro;s: <strong>+14.3%</strong> on top of the tiles. This one is lossy, so it went through the full quality check.</li>
+</ol>
+<p>Before a change counted, it had to pass unit tests (128 in the current suite), an end-to-end server run, a timed A/B against a threshold written beforehand, a numerical check against a reference, and a check that the model's answers were unchanged or still passed the quality rule. <h3>How the work was split</h3>
+<p>The hands-on work ran on AI coding agents (Claude Code): writing the kernels and scripts, running the benchmarks and the profiler, and searching for published results to compare against. My part was the thinking: asking the questions, writing each prediction and its pass line before the run, reviewing every result against the raw files, and deciding what to try next and what to drop. That split is what made two weeks enough, and the five checks above are what made it safe to trust the agents' work.</p>
+
+<h2>Results</h2>
+<figure>
+<svg viewBox="0 0 640 130" width="100%" role="img" aria-label="Tokens per second at 64 users: vLLM as shipped 1,328, with the two kernels 1,582, hardware ceiling 3,548">
+<text x="0" y="16" font-weight="600">Qwen3-8B INT8, two cards, 64 users (tokens/s)</text>
+<text x="0" y="44" class="muted">vLLM as shipped</text><rect class="b1" x="150" y="31" width="150" height="18" rx="2"/><text x="308" y="45">1,328 (37% of ceiling)</text>
+<text x="0" y="72" class="muted">+ my two kernels</text><rect class="b2" x="150" y="59" width="178" height="18" rx="2"/><text x="336" y="73">1,582 (45%)</text>
+<text x="0" y="100" class="muted">Hardware ceiling</text><rect class="b1" x="150" y="87" width="400" height="18" rx="2" opacity="0.35"/><text x="558" y="101">3,548</text>
+</svg>
+<figcaption>Two repeats each, GPUs doing nothing else.</figcaption>
+</figure>
+<table>
+<tr><th>Quality check</th><th class="n">BF16 model</th><th class="n">This setup</th><th class="n">Difference [95% interval]</th></tr>
+<tr><td>GSM8K, 1,319 questions</td><td class="n">87.95%</td><td class="n">87.49%</td><td class="n">&minus;0.45 [&minus;1.82, +0.91]</td></tr>
+<tr><td>MMLU, 1,140 questions</td><td class="n">77.46%</td><td class="n">77.98%</td><td class="n">+0.53 [&minus;0.61, +1.67]</td></tr>
+</table>
+<p>The decode step at 64 users went from 28.1 ms to 23.0 ms. The setup passes the quality rule on both tests: 8-bit weights, 8-bit cache and 8-bit exchanges together cost less than half a point on GSM8K.</p>
+<p class="note">A third round of changes (faster exchange encoding, picking each card's top token locally, and moving the embedding table to host memory) measured +7.8% in one same-session run with every output token unchanged. It has not been repeated yet, so it is not part of the headline.</p>
+
+<h3>Against published numbers</h3>
+<p>The closest public results are from other hobbyists, mostly on cards with twice the memory. Two of four comparison targets were beaten outright:</p>
+<ul>
+<li><strong>One user, one 3070, 8B at 4-bit:</strong> 80.5 tokens/s against a published 72.8, same card and same model file.</li>
+<li><strong>Qwen3-4B, one 8 GB card, 32 users:</strong> 1,941 tokens/s against 1,341 on a 4060 Ti 8 GB.</li>
+<li><strong>8B, two cards, 64 users:</strong> 96% of the best published 1,646 tokens/s, which ran on two RTX 5060 Ti 16 GB cards. Those cards read memory at the same speed as a 3070 but have twice as much of it, newer 4-bit float units and a far larger cache. As a share of each machine's ceiling, this setup is at 45% against their 28%.</li>
+<li><strong>Qwen3-14B, one user split over two cards:</strong> 76.0 tokens/s against 79.6, not beaten.</li>
+</ul>
+
+<h2>What I learned</h2>
+<ul>
+<li><strong>On small cards, memory decides the layout.</strong> The usual "replicas beat tensor parallel" advice is right for 24 GB cards and wrong for 8B models on 8 GB ones. The KV cache, not the weights, sets the answer.</li>
+<li><strong>Write the prediction down first.</strong> Three of my predictions were wrong: exchanges were not the biggest cost, INT8 did not beat 4-bit until the cache shrank, and my faster hand-written exchange was slower. Each miss pointed at the real cause faster than a right guess would have.</li>
+<li><strong>Check that the faster thing still gives the same answers.</strong> 4-bit was the quick choice and would have looked best in a speed table. It failed the quality rule.</li>
+<li><strong>Silent fallbacks are worth hunting.</strong> The biggest single cause in the profile was a kernel quietly choosing a smaller tile on a card it wasn't tuned for.</li>
+<li><strong>The hardware has more in it than the defaults use.</strong> Nothing here needed a new GPU. Knowing where the time goes on this card, and why, was worth 19% on its own, and that kind of gain carries over to any machine that serves a model.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+<li>One machine. Prompts are random tokens and decoding is greedy, so real traffic may behave differently.</li>
+<li>At 64 users, the slowest 1% of requests wait about 4 s for their first token.</li>
+<li>1,319 GSM8K questions can't see an effect smaller than about one point, and the model's long "thinking" mode was off.</li>
+<li>Comparisons with other cards are fair as shares of ceiling, not as raw numbers.</li>
+</ul>
+<p>Next: confirm the third round with repeats, and work out what NVLink or a bigger card would change. From the profile, removing the exchange cost entirely would make a 64-user step at most about 1.4&times; faster.</p>
+<p class="note">All numbers: 2 &times; RTX 3070 8 GB, PCIe Gen4 x8/x8, Ryzen 9 5950X, vLLM 0.34, 22 November to 4 December 2026. Scripts, kernels, tests and every raw result file are in <a href="https://github.com/Silicon-Melter/llm-serving-2x3070">the repository</a>.</p>
+</main>
+</div>
+<footer><div class="bar">
+<span>&copy; 2026 Noppawit Tharakittikirati</span>
+<span>Plain HTML and CSS, hosted on GitHub Pages</span>
+</div></footer>
+</body>
+</html>
