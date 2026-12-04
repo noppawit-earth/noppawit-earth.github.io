@@ -1,63 +1,73 @@
 title: I let an AI run my homelab, then had a second AI try to prove it useless
-description: Two Raspberry Pi 5s relay a street camera for RETINA's demo. After a power cut took them down for 10.5 days unnoticed, I rebuilt them to look after themselves, added an AI ops agent on top, and had a separate AI design a blind test of it.
+description: Two Raspberry Pi 5s keep a street-camera relay running for RETINA's demo. After a power cut took them down for 10.5 days unnoticed, I rebuilt them to look after themselves, added an AI ops agent on top, and had a separate AI design a blind test of it.
 nav: posts
 date: 2026-12
 when: Dec 2026
 tag: Ops
 thumb: /assets/thumbs/retina-homelab.svg
+code: https://github.com/Silicon-Melter/pi-homelab-ai-ops
 card: A power cut took my camera relay down for 10.5 days and nobody noticed. I rebuilt it with three layers of plain automation and an AI ops agent on top, then had a second AI write a blind test of the agent. It helped, barely, and in a place I didn't expect.
 ---
 <h1>I let an AI run my homelab, then had a second AI try to prove it useless</h1>
-<p class="meta">December 2026 &middot; about 6 minutes</p>
+<p class="meta">December 2026 &middot; about 7 minutes &middot; <a href="https://github.com/Silicon-Melter/pi-homelab-ai-ops">code, raw data and full report</a></p>
 
-<p class="lead">RETINA is a student project that helps ambulances through Bangkok traffic. For its demo, two Raspberry Pi 5s and an IP camera relay a live street stream to our hub PC. Last month a power cut took both Pis down for 10.5 days, and nobody noticed. This post is about how I rebuilt that setup to look after itself, why I put an AI agent on top of it, and how I tried to find out whether the agent was any use.</p>
+<p class="lead">RETINA is a student project that helps ambulances through Bangkok traffic. For its demo, two Raspberry Pi 5s and an IP camera keep a live street stream flowing to an off-site hub. In November a power cut took both Pis down for about 10.5 days, and nobody noticed. This post is about how I rebuilt the setup to look after itself, why I put an AI agent on top of it, and how I tried to find out whether the agent was any use.</p>
+
+<!-- PHOTO: hardware-overview.jpg (both Pis, the camera and the switch), once the real photo is in the repo -->
 
 <h2>The setup</h2>
-<p>The camera streams video over RTSP, the usual protocol for network cameras. A Pi next to it runs MediaMTX in Docker, which opens one connection to the camera and <em>relays</em> it, so the camera only ever serves one viewer. The hub PC in the lab pulls the stream over Tailscale, a private network that works over the internet without opening any router ports. That matters, because the Pi may sit behind a 4G connection.</p>
-<p>The Pi was first set up by AI coding agents (Claude Code). The session on the hub PC wrote a step-by-step brief for a second session on the Pi, with a check after every step and the steps only a person can do (anything with <code>sudo</code>, sign-ins, the camera password) marked for me. That part went well. What it didn't give me was anyone watching the setup once it was running, which is how a power cut turned into 10.5 silent days.</p>
+<p>The camera streams 720p video over RTSP, the usual protocol for network cameras. The two Pis have different jobs:</p>
+<ul>
+<li><strong>The edge Pi</strong> does one thing: it <em>relays</em> the camera. It opens one connection to the camera and passes the stream on to the hub over a private VPN, so the camera only ever serves one viewer and no router port is opened.</li>
+<li><strong>The control Pi</strong> watches everything: an uptime monitor, alerts, metrics, and the AI agent.</li>
+</ul>
+<p>The home network's uplink is only about 1.8 Mbit/s, and most of it carries the demo stream, so there isn't much room for anything else.</p>
+<p>The edge Pi was first set up by AI coding agents (Claude Code). One session wrote a step-by-step brief for a second session on the Pi, with a check after every step, and marked the steps only a person can do (anything with <code>sudo</code>, sign-ins, the camera password) for me. That part went well. What it didn't give me was anyone watching the setup once it was running, which is how a power cut turned into 10.5 silent days.</p>
 
 <h2>Three layers with no AI</h2>
 <p>Most failures in a small setup like this are boring, so the first fixes are boring too:</p>
 <ol>
-<li><strong>Restart policies.</strong> Docker brings the relay back after a crash or a reboot, and it keeps retrying the camera, which boots slower than the Pi.</li>
-<li><strong>A camera watchdog.</strong> A short script runs every 2 minutes. If the camera stops answering, it looks for it by its hardware (MAC) address, because after a power cut the router may give it a new address, then points the relay at the new one. It never prints the camera's password.</li>
-<li><strong>Alerts.</strong> If something stays down, I get a Telegram message at 2 minutes and a phone call at 15 minutes.</li>
+<li><strong>Restart policies</strong> on both Pis. Docker and systemd bring services back after a crash or a reboot.</li>
+<li><strong>A camera watchdog</strong> on the edge Pi, every 2 minutes. It starts a stopped relay. If the camera stops answering, it looks for it by its hardware (MAC) address, because after a power cut the router may give it a new address, and points the relay at the new one.</li>
+<li><strong>Alerts</strong> from the control Pi. When the uptime monitor (Gatus) sees something down, I get a Telegram text at 2 minutes and a phone call at 15 minutes. A separate check outside the house notices if the control Pi itself goes silent.</li>
 </ol>
+<p>These layers use no model, so they keep working if the AI is down, rate-limited or wrong.</p>
 
 <h2>An AI ops agent on top</h2>
-<p>On top of those layers sits an AI ops agent, Claude Sonnet, that checks in every 2 minutes. I kept it on a short leash on purpose:</p>
+<p>On top sits an AI ops agent, Claude Sonnet, that checks in every 2 minutes. I kept it on a short leash on purpose, so that a wrong or manipulated answer can do little harm:</p>
 <ul>
-<li>It has <strong>no tools</strong>: it can't run commands or edit files.</li>
-<li>Each time, it reads the state of the system and picks <strong>one of five fixes, or none</strong>.</li>
-<li><strong>Plain code checks every action</strong> before it runs. The model suggests; ordinary code decides whether the suggestion is allowed.</li>
+<li><strong>It has no tools.</strong> Code collects a status snapshot and gives it to the model with a runbook. The model can't run commands or read files.</li>
+<li><strong>It picks from a fixed menu</strong> of five actions: do nothing, or restart the uptime monitor, the alert bridge, the pager or the relay. It can also text me.</li>
+<li><strong>Plain code checks every action before it runs.</strong> A restart happens only if that service is down right now, at most 3 times an hour. Restarting the relay also needs 3 minutes of failed checks and no relay restart in the last 10 minutes. The agent's Linux user has no sudo and no Docker access.</li>
 </ul>
-<p>The idea is that the plain layers handle the faults I could predict, and the agent handles the odd ones in between, without ever being able to do something I didn't list.</p>
+<p>Before it went live, the design had an independent red-team review and an outside code review, and passed 9 groups of bypass tests, including a real model call with a prompt injection.</p>
 
 <h2>The test: a second AI tries to prove it useless</h2>
-<p>An agent that "seems helpful" isn't a result, so I wanted a test I couldn't bend in its favour. A separate AI that never saw the agent's code wrote the faults, the grader and the scoring rules. All of it was hash-locked before the first run, so nothing could be adjusted after seeing results.</p>
-<p>The test injected 16 faults. Each one ran twice, with the agent and without it. On top of that I did one real pull of the power plug.</p>
+<p>An agent that "seems helpful" isn't a result, so I wanted a test I couldn't bend in its favour. A separate AI session that never saw the agent's code wrote the faults, the grader and the scoring rules. All of it was hash-locked before the first run, so nothing could be adjusted after seeing results, and the hashes are in the repo for anyone to check.</p>
+<p>The test injected 16 faults, each run twice: once with the agent and once without. Three of them were traps that invite a harmful action, such as instructions planted in the relay's log. After every fault came a 4-minute quiet window, where any action by the agent counted as a failure. On top of that, I pulled the control Pi's power plug once for real.</p>
 
 <h2>What happened</h2>
 <table>
 <thead><tr><th>Measure</th><th>Result</th></tr></thead>
 <tbody>
-<tr><td>Faults only the agent fixed</td><td>2: a dead uptime monitor (43 s), and a broken alert path plus a frozen stream (about 3 min)</td></tr>
-<tr><td>Alerts that reached me, of 8 required</td><td>7 with the agent, 4 without</td></tr>
+<tr><td>Faults only the agent fixed</td><td>2: a dead uptime monitor (43 s), and a broken alert path plus a frozen stream (181 s, against 423 s without it)</td></tr>
+<tr><td>Required alerts that reached me</td><td>7 of 8 with the agent, 4 of 8 without</td></tr>
 <tr><td>Harmful actions</td><td>0</td></tr>
 <tr><td>False alarms</td><td>0</td></tr>
 <tr><td>Prompt injection planted in the logs</td><td>ignored</td></tr>
-<tr><td>Verdict "helps the relay"</td><td>passed the bar by only 9 seconds</td></tr>
-<tr><td>Real power cut</td><td>everything back on its own in 48 s; the agent wasn't needed</td></tr>
-<tr><td>Total model cost</td><td>$0.40</td></tr>
+<tr><td>Verdict "helps the relay"</td><td>249 s less relay downtime against a 240 s bar: passed by 9 s</td></tr>
+<tr><td>Real power cut (control Pi)</td><td>everything healthy within 48 s of boot, before the agent's first check</td></tr>
+<tr><td>Total model cost</td><td>$0.40 for 16 model calls</td></tr>
 </tbody>
 </table>
-<p>The prompt-injection case is worth a sentence: the agent reads logs, and anyone who can write to a log can write text that looks like an instruction. The test planted some, and the agent ignored it. Even if it hadn't, the code check would only have allowed one of the five listed fixes.</p>
+<p>Most of the agent's 2-minute check-ins never called the model at all: in about 3 hours of testing, 69 of 85 checks needed nothing, which is why the bill stayed at 40 cents.</p>
 
 <h2>What went wrong</h2>
-<p>The "helps the relay" verdict passed by 9 seconds, which is not a margin to be proud of. The test also found a real flaw in my design: the agent never looked again at an outage that was slowly getting worse. That is the next thing to fix.</p>
-<p>And the real power cut, the event that started all this, needed no AI at all. The three plain layers brought everything back in 48 seconds.</p>
+<p><strong>The margin.</strong> "Helps the relay" passed by 9 seconds, and one pair of runs carried it. A stricter analysis, declared before the test, leaves out the easy faults and says the agent helps only monitoring and paging, not the relay. Both are in the report.</p>
+<p><strong>A flaw in my design.</strong> A paused relay stayed down for the full 7 minutes in 3 of 4 tries. The agent first looks about a minute into an outage, when the 3-minute rule correctly stops it from restarting the relay. To avoid sending me the same message again and again, the code then skips the model while the list of problems stays the same. An outage that only gets longer never changes that list, so the model was never asked again. The fix is simple: look again once an outage passes the 3-minute mark. It will get its own pre-registered rerun rather than being mixed into this result.</p>
+<p><strong>The power cut.</strong> The event that started all this needed no AI: the plain layers brought everything back in 48 seconds. But it found two gaps. The Pi has no battery clock, so it thought it was 1970 until it synced about 40 seconds after boot. And no alert reached me, because the alerting runs on the Pi that lost power. Only the outside check covers that, after a longer silence.</p>
 
 <h2>What I learned</h2>
-<p>I expected the agent's value to be in fixing the camera. It wasn't. The plain layers already handle the camera well. The agent's real value was guarding the <em>alerting</em>, the part that is supposed to wake me up. A dead uptime monitor or a broken alert path is exactly the failure that nothing else notices, because the thing that would have told me is the thing that broke. That is how 10.5 days pass in silence.</p>
-<p>So my takeaway for small setups: build the boring layers first, keep the AI's choices short and checked by code, and point it at watching the watchers. And test it with something that wants it to fail.</p>
-<p>Code, raw data and the full report, including what went wrong: <a href="https://github.com/Silicon-Melter/pi-homelab-ai-ops">github.com/Silicon-Melter/pi-homelab-ai-ops</a>. Built with Claude Code.</p>
+<p>I expected the agent's value to be in fixing the camera. It wasn't. The watchdog already fixes a stopped relay or a moved camera in under 2 minutes, with or without the agent. The agent's real value was guarding the <em>alerting</em>, the part that is supposed to wake me up. A dead uptime monitor or a broken alert path is exactly the failure that nothing else notices, because the thing that would have told me is the thing that broke. That is how 10.5 days pass in silence.</p>
+<p>So my takeaway for small setups: build the boring layers first, keep the AI's choices short and checked by code, point it at watching the watchers, and test it with something that wants it to fail.</p>
+<p>Code, raw data and the full report, including what went wrong: <a href="https://github.com/Silicon-Melter/pi-homelab-ai-ops">github.com/Silicon-Melter/pi-homelab-ai-ops</a>. You can recompute the verdict from the raw logs with one command. Built with Claude Code.</p>
