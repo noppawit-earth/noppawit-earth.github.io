@@ -62,6 +62,11 @@
 <li><strong>It picks from a fixed menu</strong> of five actions: do nothing, or restart the uptime monitor, the alert bridge, the pager or the relay. It can also text me.</li>
 <li><strong>Plain code checks every action before it runs.</strong> A restart happens only if that service is down right now, at most 3 times an hour. Restarting the relay also needs 3 minutes of failed checks and no relay restart in the last 10 minutes. The agent's Linux user has no sudo and no Docker access.</li>
 </ul>
+<figure>
+<img src="/assets/homelab/harness.svg" alt="Diagram of the harness. On the control Pi, layer 3 is the AI ops agent: read status, Claude Sonnet picks one of five actions, code checks it, then a fixed command runs. Layer 2 is alerting without AI: uptime monitor, alert bridge, pager with a Telegram text at 2 minutes and a call at 15. On the edge Pi, the relay passes the camera to the off-site hub, the layer 1 camera watchdog runs every 2 minutes, and a locked SSH shell accepts only status and a guarded relay restart. A heartbeat after each agent check goes to an outside dead-man check." width="100%">
+<figcaption>The whole harness. Only the blue path uses AI. Everything else works without it.</figcaption>
+</figure>
+
 <p>Before it went live, the design had an independent red-team review and an outside code review, and passed 9 groups of bypass tests, including a real model call with a prompt injection.</p>
 
 <h2>The test: a second AI tries to prove it useless</h2>
