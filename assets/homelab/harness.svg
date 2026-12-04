@@ -36,7 +36,7 @@
 <rect class="box" x="490" y="94" width="110" height="82" rx="6"/>
 <text class="b" x="502" y="117">Act</text><text class="s" x="502" y="136">fixed commands</text><text class="s" x="502" y="151">only, no free</text><text class="s" x="502" y="166">arguments</text>
 <path class="aa" d="M166 135H188" marker-end="url(#ma)"/><path class="aa" d="M320 135H342" marker-end="url(#ma)"/><path class="aa" d="M466 135H488" marker-end="url(#ma)"/>
-<text class="s" x="44" y="204">Menu: do nothing · restart the monitor · restart the alert bridge · restart the pager · restart the relay</text>
+<text class="s" x="44" y="204">Claude's 5 choices: do nothing, or restart the monitor, the alert bridge, the pager or the relay</text>
 
 <rect class="band2" x="30" y="230" width="584" height="150" rx="8"/>
 <text class="l2" x="44" y="252">LAYER 2 · ALERTS WITHOUT AI</text>
