@@ -11,7 +11,8 @@ card: Qwen3-8B serving 64 users at 1,582 tokens/s on two RTX 3070s, 19% above vL
 <h1>Serving an 8B language model on two 8 GB gaming GPUs</h1>
 <p class="meta">November&ndash;December 2026 &middot; about 10 minutes &middot; vLLM, SGLang, llama.cpp, CUDA, NCCL, PyTorch profiler &middot; <a href="https://github.com/Silicon-Melter/llm-serving-2x3070">Code and raw results</a></p>
 
-<p class="lead">My PC has two RTX 3070 graphics cards with 8 GB of memory each, joined only by the ordinary PCIe slots on the motherboard. I wanted to know how far a pair like that can go at serving a real language model to many users at once, and when it is worth splitting one model across both cards. After two weeks of measuring, Qwen3-8B serves 64 users at <strong>1,582 tokens per second</strong>, 19% faster than the serving engine as shipped, with its answers checked against the full-precision model.</p>
+<p class="lead">Anyone can run AI inference on almost any machine. You don't need a data-centre GPU to serve a real language model to many people at once; you need to understand what your hardware is doing.</p>
+<p>My PC has two RTX 3070 graphics cards with 8 GB of memory each, joined only by the ordinary PCIe slots on the motherboard. I wanted to know how far a pair like that can go at serving a real language model to many users at once, and when it is worth splitting one model across both cards. After two weeks of measuring, Qwen3-8B serves 64 users at <strong>1,582 tokens per second</strong>, 19% faster than the serving engine as shipped, with its answers checked against the full-precision model.</p>
 
 <figure style="max-width:420px">
 <img src="/assets/llm-serving/two-3070-pc.jpg" alt="Inside the PC: two GeForce RTX 3070 cards stacked in the lower slots under a tower CPU cooler, with a case fan beside them" width="1000" height="1333">
