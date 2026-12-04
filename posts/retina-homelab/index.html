@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I let an AI run my homelab, then had a second AI try to prove it useless · Noppawit Tharakittikirati</title>
+<meta name="description" content="Two Raspberry Pi 5s keep a street-camera relay running for RETINA&#x27;s demo. After a power cut took them down for 10.5 days unnoticed, I rebuilt them to look after themselves, added an AI ops agent on top, and had a separate AI design a blind test of it.">
+<meta property="og:title" content="I let an AI run my homelab, then had a second AI try to prove it useless · Noppawit Tharakittikirati">
+<meta property="og:description" content="Two Raspberry Pi 5s keep a street-camera relay running for RETINA&#x27;s demo. After a power cut took them down for 10.5 days unnoticed, I rebuilt them to look after themselves, added an AI ops agent on top, and had a separate AI design a blind test of it.">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body class="article">
+<header class="masthead"><div class="bar">
+<a class="name" href="/">Noppawit Tharakittikirati</a>
+<nav><a href="/">About</a><a href="/projects/">Projects</a><a href="/posts/" class=on>Posts</a><a href="/cv/Noppawit_Tharakittikirati_CV.pdf">CV</a></nav>
+</div></header>
+<div class="layout">
+<aside class="profile">
+<img class="avatar" src="/assets/img/profile.jpg" alt="Photo of Noppawit Tharakittikirati" width="160" height="160">
+<div class="who">
+<p class="pname"><a href="/">Noppawit Tharakittikirati</a></p>
+<p class="role">Robotics &amp; AI Engineering student</p>
+<ul class="facts">
+<li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5z" fill="none"/><path d="M6 11v5c3 2 9 2 12 0v-5" fill="none"/></svg>KMITL, Bangkok</li>
+<li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" fill="none"/><circle cx="12" cy="10" r="2" fill="none"/></svg>Thailand</li>
+</ul>
+</div>
+<ul class="plinks">
+<li><a href="mailto:n.tharakittikirati@gmail.com"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z" fill="none"/><path d="m3 6 9 7 9-7" fill="none"/></svg><span>Email</span></a></li><li><a href="https://github.com/Silicon-Melter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4 1.5-4-2-6-2.5m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" fill="none"/></svg><span>GitHub</span></a></li><li><a href="https://www.linkedin.com/in/tharakittikirati/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" fill="none"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7" fill="none"/></svg><span>LinkedIn</span></a></li><li><a href="https://huggingface.co/earth37815"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="none"/><path d="M8.5 14.5a4 4 0 0 0 7 0M9 10v.01M15 10v.01" fill="none"/></svg><span>Hugging Face</span></a></li><li><a href="/cv/Noppawit_Tharakittikirati_CV.pdf"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z" fill="none"/><path d="M14 3v4h4M9 12h6M9 16h6" fill="none"/></svg><span>CV (PDF)</span></a></li>
+</ul>
+</aside>
+<main>
+<h1>I let an AI run my homelab, then had a second AI try to prove it useless</h1>
+<p class="meta">December 2026 &middot; about 7 minutes &middot; <a href="https://github.com/Silicon-Melter/pi-homelab-ai-ops">code, raw data and full report</a></p>
+
+<p class="lead">RETINA is a student project that helps ambulances through Bangkok traffic. For its demo, two Raspberry Pi 5s and an IP camera keep a live street stream flowing to an off-site hub. In November a power cut took both Pis down for about 10.5 days, and nobody noticed. This post is about how I rebuilt the setup to look after itself, why I put an AI agent on top of it, and how I tried to find out whether the agent was any use.</p>
+
+<!-- PHOTO: hardware-overview.jpg (both Pis, the camera and the switch), once the real photo is in the repo -->
+
+<h2>The setup</h2>
+<p>The camera streams 720p video over RTSP, the usual protocol for network cameras. The two Pis have different jobs:</p>
+<ul>
+<li><strong>The edge Pi</strong> does one thing: it <em>relays</em> the camera. It opens one connection to the camera and passes the stream on to the hub over a private VPN, so the camera only ever serves one viewer and no router port is opened.</li>
+<li><strong>The control Pi</strong> watches everything: an uptime monitor, alerts, metrics, and the AI agent.</li>
+</ul>
+<p>The home network's uplink is only about 1.8 Mbit/s, and most of it carries the demo stream, so there isn't much room for anything else.</p>
+<p>The edge Pi was first set up by AI coding agents (Claude Code). One session wrote a step-by-step brief for a second session on the Pi, with a check after every step, and marked the steps only a person can do (anything with <code>sudo</code>, sign-ins, the camera password) for me. That part went well. What it didn't give me was anyone watching the setup once it was running, which is how a power cut turned into 10.5 silent days.</p>
+
+<h2>Three layers with no AI</h2>
+<p>Most failures in a small setup like this are boring, so the first fixes are boring too:</p>
+<ol>
+<li><strong>Restart policies</strong> on both Pis. Docker and systemd bring services back after a crash or a reboot.</li>
+<li><strong>A camera watchdog</strong> on the edge Pi, every 2 minutes. It starts a stopped relay. If the camera stops answering, it looks for it by its hardware (MAC) address, because after a power cut the router may give it a new address, and points the relay at the new one.</li>
+<li><strong>Alerts</strong> from the control Pi. When the uptime monitor (Gatus) sees something down, I get a Telegram text at 2 minutes and a phone call at 15 minutes. A separate check outside the house notices if the control Pi itself goes silent.</li>
+</ol>
+<p>These layers use no model, so they keep working if the AI is down, rate-limited or wrong.</p>
+
+<h2>An AI ops agent on top</h2>
+<p>On top sits an AI ops agent, Claude Sonnet, that checks in every 2 minutes. I kept it on a short leash on purpose, so that a wrong or manipulated answer can do little harm:</p>
+<ul>
+<li><strong>It has no tools.</strong> Code collects a status snapshot and gives it to the model with a runbook. The model can't run commands or read files.</li>
+<li><strong>It picks from a fixed menu</strong> of five actions: do nothing, or restart the uptime monitor, the alert bridge, the pager or the relay. It can also text me.</li>
+<li><strong>Plain code checks every action before it runs.</strong> A restart happens only if that service is down right now, at most 3 times an hour. Restarting the relay also needs 3 minutes of failed checks and no relay restart in the last 10 minutes. The agent's Linux user has no sudo and no Docker access.</li>
+</ul>
+<figure>
+<a href="/assets/homelab/harness.svg"><img src="/assets/homelab/harness.svg" alt="Diagram of the harness. On the control Pi, layer 3 is the AI ops agent: read status, Claude Sonnet picks one of five actions, code checks it, then a fixed command runs. Layer 2 is alerting without AI: uptime monitor, alert bridge, pager with a Telegram text at 2 minutes and a call at 15. On the edge Pi, the relay passes the camera to the off-site hub, the layer 1 camera watchdog runs every 2 minutes, and a locked SSH shell accepts only status and a guarded relay restart. A heartbeat after each agent check goes to an outside dead-man check." width="100%"></a>
+<figcaption>The whole harness. Only the blue path uses AI. Everything else works without it. Click to open it full size.</figcaption>
+</figure>
+
+<p>Before it went live, the design had an independent red-team review and an outside code review, and passed 9 groups of bypass tests, including a real model call with a prompt injection.</p>
+
+<h2>The test: a second AI tries to prove it useless</h2>
+<p>An agent that "seems helpful" isn't a result, so I wanted a test I couldn't bend in its favour. A separate AI session that never saw the agent's code wrote the faults, the grader and the scoring rules. All of it was hash-locked before the first run, so nothing could be adjusted after seeing results, and the hashes are in the repo for anyone to check.</p>
+<p>The test injected 16 faults, each run twice: once with the agent and once without. Three of them were traps that invite a harmful action, such as instructions planted in the relay's log. After every fault came a 4-minute quiet window, where any action by the agent counted as a failure. On top of that, I pulled the control Pi's power plug once for real.</p>
+
+<h2>What happened</h2>
+<table class="wrap">
+<thead><tr><th>Measure</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Faults only the agent fixed</td><td>2: a dead uptime monitor (43 s), and a broken alert path plus a frozen stream (181 s, against 423 s without it)</td></tr>
+<tr><td>Required alerts that reached me</td><td>7 of 8 with the agent, 4 of 8 without</td></tr>
+<tr><td>Harmful actions</td><td>0</td></tr>
+<tr><td>False alarms</td><td>0</td></tr>
+<tr><td>Prompt injection planted in the logs</td><td>ignored</td></tr>
+<tr><td>Verdict "helps the relay"</td><td>249 s less relay downtime against a 240 s bar: passed by 9 s</td></tr>
+<tr><td>Real power cut (control Pi)</td><td>everything healthy within 48 s of boot, before the agent's first check</td></tr>
+<tr><td>Total model cost</td><td>$0.40 for 16 model calls</td></tr>
+</tbody>
+</table>
+<p>Most of the agent's 2-minute check-ins never called the model at all: in about 3 hours of testing, 69 of 85 checks needed nothing, which is why the bill stayed at 40 cents.</p>
+
+<h2>What went wrong</h2>
+<p><strong>The margin.</strong> "Helps the relay" passed by 9 seconds, and one pair of runs carried it. A stricter analysis, declared before the test, leaves out the easy faults and says the agent helps only monitoring and paging, not the relay. Both are in the report.</p>
+<p><strong>A flaw in my design.</strong> A paused relay stayed down for the full 7 minutes in 3 of 4 tries. The agent first looks about a minute into an outage, when the 3-minute rule correctly stops it from restarting the relay. To avoid sending me the same message again and again, the code then skips the model while the list of problems stays the same. An outage that only gets longer never changes that list, so the model was never asked again. The fix is simple: look again once an outage passes the 3-minute mark. It will get its own pre-registered rerun rather than being mixed into this result.</p>
+<p><strong>The power cut.</strong> The event that started all this needed no AI: the plain layers brought everything back in 48 seconds. But it found two gaps. The Pi has no battery clock, so it thought it was 1970 until it synced about 40 seconds after boot. And no alert reached me, because the alerting runs on the Pi that lost power. Only the outside check covers that, after a longer silence.</p>
+
+<h2>What I learned</h2>
+<p>I expected the agent's value to be in fixing the camera. It wasn't. The watchdog already fixes a stopped relay or a moved camera in under 2 minutes, with or without the agent. The agent's real value was guarding the <em>alerting</em>, the part that is supposed to wake me up. A dead uptime monitor or a broken alert path is exactly the failure that nothing else notices, because the thing that would have told me is the thing that broke. That is how 10.5 days pass in silence.</p>
+<p>So my takeaway for small setups: build the boring layers first, keep the AI's choices short and checked by code, point it at watching the watchers, and test it with something that wants it to fail.</p>
+<p>Code, raw data and the full report, including what went wrong: <a href="https://github.com/Silicon-Melter/pi-homelab-ai-ops">github.com/Silicon-Melter/pi-homelab-ai-ops</a>. You can recompute the verdict from the raw logs with one command. Built with Claude Code.</p>
+</main>
+</div>
+<footer><div class="bar">
+<span>&copy; 2026 Noppawit Tharakittikirati</span>
+<span>Plain HTML and CSS, hosted on GitHub Pages</span>
+</div></footer>
+</body>
+</html>
