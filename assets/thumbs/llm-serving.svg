@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" width="240" height="180"><style>
-.bg{fill:#eef1f4}.ln{stroke:#9aa3ad}.mu{fill:#c3cad2}.ac{fill:#1f5fbf}.acl{fill:#9dbbea}.tx{fill:#4a5560;font:600 13px -apple-system,Segoe UI,Roboto,sans-serif}
-@media (prefers-color-scheme:dark){.bg{fill:#22262a}.ln{stroke:#5b6066}.mu{fill:#454b52}.ac{fill:#82b1ff}.acl{fill:#3c5a86}.tx{fill:#aeb6be}}
-</style><rect class="bg" width="240" height="180"/>
-<rect class="mu" x="24" y="34" width="76" height="92" rx="6"/><rect class="mu" x="140" y="34" width="76" height="92" rx="6"/>
-<rect class="ac" x="34" y="46" width="56" height="10" rx="2"/><rect class="ac" x="34" y="62" width="56" height="10" rx="2"/><rect class="acl" x="34" y="78" width="56" height="10" rx="2"/><rect class="acl" x="34" y="94" width="56" height="10" rx="2"/><rect class="acl" x="34" y="110" width="40" height="8" rx="2"/>
-<rect class="ac" x="150" y="46" width="56" height="10" rx="2"/><rect class="ac" x="150" y="62" width="56" height="10" rx="2"/><rect class="acl" x="150" y="78" width="56" height="10" rx="2"/><rect class="acl" x="150" y="94" width="56" height="10" rx="2"/><rect class="acl" x="150" y="110" width="40" height="8" rx="2"/>
-<path class="ln" d="M106 72h28M106 88h28" stroke-width="3" fill="none" stroke-linecap="round"/><path class="ln" d="M128 66l6 6-6 6M112 82l-6 6 6 6" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<text class="tx" x="120" y="152" text-anchor="middle">2 × 8 GB · 1,582 tok/s</text></svg>

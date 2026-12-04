@@ -4,7 +4,7 @@ nav: projects
 date: 2026-12
 when: Nov–Dec 2026
 selected: yes
-thumb: /assets/thumbs/llm-serving.svg
+thumb: /assets/llm-serving/two-3070-pc-thumb.jpg
 code: https://github.com/Silicon-Melter/llm-serving-2x3070
 card: Qwen3-8B serving 64 users at 1,582 tokens/s on two RTX 3070s, 19% above vLLM as shipped, with output quality checked. When to split a model across two small cards, and where the time goes.
 ---
@@ -12,6 +12,12 @@ card: Qwen3-8B serving 64 users at 1,582 tokens/s on two RTX 3070s, 19% above vL
 <p class="meta">November&ndash;December 2026 &middot; about 10 minutes &middot; vLLM, SGLang, llama.cpp, CUDA, NCCL, PyTorch profiler &middot; <a href="https://github.com/Silicon-Melter/llm-serving-2x3070">Code and raw results</a></p>
 
 <p class="lead">My PC has two RTX 3070 graphics cards with 8 GB of memory each, joined only by the ordinary PCIe slots on the motherboard. I wanted to know how far a pair like that can go at serving a real language model to many users at once, and when it is worth splitting one model across both cards. After two weeks of measuring, Qwen3-8B serves 64 users at <strong>1,582 tokens per second</strong>, 19% faster than the serving engine as shipped, with its answers checked against the full-precision model.</p>
+
+<figure style="max-width:420px">
+<img src="/assets/llm-serving/two-3070-pc.jpg" alt="Inside the PC: two GeForce RTX 3070 cards stacked in the lower slots under a tower CPU cooler, with a case fan beside them" width="1000" height="1333">
+<figcaption>The whole test bench: a second-hand Ryzen 9 5950X with 64 GB of RAM and two RTX 3070s, a card first sold in 2020. Nothing special, and no NVLink bridge.</figcaption>
+</figure>
+<p>That is the point of the project. Running a language model more cheaply is usually talked about as a model problem: a smaller model, fewer bits per weight. Those help, and I used them. But a lot of the cost sits in how well the software uses the hardware it runs on. If you understand what the GPU, its memory and the link between the cards are actually doing, even an ordinary machine like this one can serve a real model to many people, and every bit of speed you recover is cheaper tokens.</p>
 
 <h2>The question</h2>
 <p>When a company serves a language model, the cost that matters is how many tokens (pieces of words) each GPU produces per second while many people use it at once. With two GPUs there are three common ways to use them:</p>
@@ -84,7 +90,8 @@ card: Qwen3-8B serving 64 users at 1,582 tokens/s on two RTX 3070s, 19% above vL
 <li><strong>INT8 tiles for the 3070.</strong> vLLM's own INT8 kernel, compiled with 15 tile shapes that fit the 3070's on-chip memory. The arithmetic is unchanged, and the outputs are bit-identical: <strong>+3.9%</strong> at 64 users.</li>
 <li><strong>An 8-bit exchange.</strong> Each card sends its partial sums as 8-bit codes with one scale per row instead of 16-bit numbers, which halves the bytes on the link. One exchange went from 97.5 to 56.0 &micro;s: <strong>+14.3%</strong> on top of the tiles. This one is lossy, so it went through the full quality check.</li>
 </ol>
-<p>Before a change counted, it had to pass unit tests (128 in the current suite), an end-to-end server run, a timed A/B against a threshold written beforehand, a numerical check against a reference, and a check that the model's answers were unchanged or still passed the quality rule. I designed the experiments and the checks and made the calls at each step; a Claude Code agent wrote most of the code and ran the benchmarks with me.</p>
+<p>Before a change counted, it had to pass unit tests (128 in the current suite), an end-to-end server run, a timed A/B against a threshold written beforehand, a numerical check against a reference, and a check that the model's answers were unchanged or still passed the quality rule. <h3>How the work was split</h3>
+<p>The hands-on work ran on AI coding agents (Claude Code): writing the kernels and scripts, running the benchmarks and the profiler, and searching for published results to compare against. My part was the thinking: asking the questions, writing each prediction and its pass line before the run, reviewing every result against the raw files, and deciding what to try next and what to drop. That split is what made two weeks enough, and the five checks above are what made it safe to trust the agents' work.</p>
 
 <h2>Results</h2>
 <figure>
@@ -119,6 +126,7 @@ card: Qwen3-8B serving 64 users at 1,582 tokens/s on two RTX 3070s, 19% above vL
 <li><strong>Write the prediction down first.</strong> Three of my predictions were wrong: exchanges were not the biggest cost, INT8 did not beat 4-bit until the cache shrank, and my faster hand-written exchange was slower. Each miss pointed at the real cause faster than a right guess would have.</li>
 <li><strong>Check that the faster thing still gives the same answers.</strong> 4-bit was the quick choice and would have looked best in a speed table. It failed the quality rule.</li>
 <li><strong>Silent fallbacks are worth hunting.</strong> The biggest single cause in the profile was a kernel quietly choosing a smaller tile on a card it wasn't tuned for.</li>
+<li><strong>The hardware has more in it than the defaults use.</strong> Nothing here needed a new GPU. Knowing where the time goes on this card, and why, was worth 19% on its own, and that kind of gain carries over to any machine that serves a model.</li>
 </ul>
 
 <h2>Limits</h2>
