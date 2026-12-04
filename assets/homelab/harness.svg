@@ -19,7 +19,6 @@
 <rect class="bg" width="960" height="680"/>
 <rect class="ext" x="690" y="12" width="122" height="52" rx="6"/><text class="b" x="702" y="34">IP camera</text><text class="s" x="702" y="52">720p, ~1 Mbit/s</text>
 <rect class="ext" x="826" y="12" width="118" height="52" rx="6"/><text class="b" x="838" y="34">Off-site hub</text><text class="s" x="838" y="52">private VPN</text>
-<path class="a" d="M790 64V144" marker-end="url(#m)"/><path class="a" d="M900 144V66" marker-end="url(#m)"/>
 <g transform="translate(0,80)">
 
 <!-- Control Pi -->
@@ -76,4 +75,5 @@
 <text class="s" x="16" y="560">The model only chooses. Plain code decides whether the choice may run, and the layers below keep working if the AI is down or wrong.</text>
 <text class="al" x="16" y="582">Code: github.com/Silicon-Melter/pi-homelab-ai-ops</text>
 </g>
+<path class="a" d="M790 64V144" marker-end="url(#m)"/><path class="a" d="M900 144V66" marker-end="url(#m)"/>
 </svg>
