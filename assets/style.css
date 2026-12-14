@@ -118,3 +118,4 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;paddin
   nav{margin:0 -8px 6px}
 }
 .partof{font-size:14px;color:var(--muted);margin:-4px 0 6px}
+table.wrap th,table.wrap td{white-space:normal;vertical-align:top}
