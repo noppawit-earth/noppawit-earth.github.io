@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" width="240" height="180"><style>
+.bg{fill:#eef1f4}.rd{fill:#c3cad2}.ln{stroke:#eef1f4}.po{stroke:#9aa3ad}.mu{fill:#9aa3ad}.ac{fill:#1f5fbf}.acl{fill:#9dbbea}.wh{fill:#ffffff}.tx{fill:#4a5560;font:600 13px -apple-system,Segoe UI,Roboto,sans-serif}
+@media (prefers-color-scheme:dark){.bg{fill:#22262a}.rd{fill:#454b52}.ln{stroke:#22262a}.po{stroke:#5b6066}.mu{fill:#5b6066}.ac{fill:#82b1ff}.acl{fill:#3c5a86}.wh{fill:#22262a}.tx{fill:#aeb6be}}
+</style><rect class="bg" width="240" height="180"/>
+<rect class="rd" x="0" y="92" width="240" height="40"/><path class="ln" d="M0 112H240" stroke-width="2" stroke-dasharray="10 8"/>
+<path class="po" d="M96 92V56M150 92V56M204 92V56" stroke-width="3"/>
+<rect class="mu" x="88" y="34" width="16" height="26" rx="4"/><circle class="ac" cx="96" cy="53" r="5"/>
+<rect class="mu" x="142" y="34" width="16" height="26" rx="4"/><circle class="ac" cx="150" cy="53" r="5"/>
+<rect class="mu" x="196" y="34" width="16" height="26" rx="4"/><circle class="ac" cx="204" cy="53" r="5"/>
+<rect class="acl" x="214" y="97" width="18" height="11" rx="2"/><rect class="acl" x="190" y="116" width="18" height="11" rx="2"/><rect class="acl" x="222" y="116" width="18" height="11" rx="2"/>
+<rect class="ac" x="22" y="114" width="40" height="15" rx="3"/><rect class="wh" x="38" y="117" width="3" height="9"/><rect class="wh" x="35" y="120" width="9" height="3"/>
+<text class="tx" x="120" y="160" text-anchor="middle">greens start early</text></svg>
