@@ -35,7 +35,10 @@
 
 <p class="lead">RETINA is a student project that helps ambulances through Bangkok traffic. For its demo, two Raspberry Pi 5s and an IP camera keep a live street stream flowing to an off-site hub. In November a power cut took both Pis down for about 10.5 days, and nobody noticed. This post is about how I rebuilt the setup to look after itself, why I put an AI agent on top of it, and how I tried to find out whether the agent was any use.</p>
 
-<!-- PHOTO: hardware-overview.jpg (both Pis, the camera and the switch), once the real photo is in the repo -->
+<figure>
+<img src="/assets/homelab/hardware-overview.jpg" alt="Inside an open grey roadside box, seen from above: two Raspberry Pi 5s with fans sit on a black network switch at the top right, a white router below them, and a power supply, a power strip and a silver-topped box on the left" width="1400" height="1050">
+<figcaption>Inside the roadside box. The two Raspberry Pi 5s sit on the network switch (top right); the one with the green USB stick is the edge Pi. The camera mounts outside. The silver-topped box on the left is an NVIDIA Jetson Thor for other RETINA work; this setup doesn't use it.</figcaption>
+</figure>
 
 <h2>The setup</h2>
 <p>The camera streams 720p video over RTSP, the usual protocol for network cameras. The two Pis have different jobs:</p>
