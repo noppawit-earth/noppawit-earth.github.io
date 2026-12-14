@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RETINA: clearing the road ahead of an ambulance · Noppawit Tharakittikirati</title>
+<meta name="description" content="Using a city&#x27;s existing traffic cameras to see the queues on an ambulance&#x27;s route, pick the fastest route after clearing, and turn each light green early enough that its queue has gone when the ambulance arrives. Tested in a Bangkok traffic simulation, with every failed bar reported.">
+<meta property="og:title" content="RETINA: clearing the road ahead of an ambulance · Noppawit Tharakittikirati">
+<meta property="og:description" content="Using a city&#x27;s existing traffic cameras to see the queues on an ambulance&#x27;s route, pick the fastest route after clearing, and turn each light green early enough that its queue has gone when the ambulance arrives. Tested in a Bangkok traffic simulation, with every failed bar reported.">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body class="article">
+<header class="masthead"><div class="bar">
+<a class="name" href="/">Noppawit Tharakittikirati</a>
+<nav><a href="/">About</a><a href="/projects/" class=on>Projects</a><a href="/posts/">Posts</a><a href="/cv/Noppawit_Tharakittikirati_CV.pdf">CV</a></nav>
+</div></header>
+<div class="layout">
+<aside class="profile">
+<img class="avatar" src="/assets/img/profile.jpg" alt="Photo of Noppawit Tharakittikirati" width="160" height="160">
+<div class="who">
+<p class="pname"><a href="/">Noppawit Tharakittikirati</a></p>
+<p class="role">Robotics &amp; AI Engineering student</p>
+<ul class="facts">
+<li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5z" fill="none"/><path d="M6 11v5c3 2 9 2 12 0v-5" fill="none"/></svg>KMITL, Bangkok</li>
+<li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" fill="none"/><circle cx="12" cy="10" r="2" fill="none"/></svg>Thailand</li>
+</ul>
+</div>
+<ul class="plinks">
+<li><a href="mailto:n.tharakittikirati@gmail.com"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z" fill="none"/><path d="m3 6 9 7 9-7" fill="none"/></svg><span>Email</span></a></li><li><a href="https://github.com/Silicon-Melter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4 1.5-4-2-6-2.5m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" fill="none"/></svg><span>GitHub</span></a></li><li><a href="https://www.linkedin.com/in/tharakittikirati/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" fill="none"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7" fill="none"/></svg><span>LinkedIn</span></a></li><li><a href="https://huggingface.co/earth37815"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="none"/><path d="M8.5 14.5a4 4 0 0 0 7 0M9 10v.01M15 10v.01" fill="none"/></svg><span>Hugging Face</span></a></li><li><a href="/cv/Noppawit_Tharakittikirati_CV.pdf"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z" fill="none"/><path d="M14 3v4h4M9 12h6M9 16h6" fill="none"/></svg><span>CV (PDF)</span></a></li>
+</ul>
+</aside>
+<main>
+<h1>RETINA: clearing the road ahead of an ambulance</h1>
+<p class="meta">October&ndash;December 2026 &middot; about 10 minutes &middot; Team project, KMITL &middot; SUMO, PyTorch, D-FINE, FastAPI, NVIDIA Jetson Thor &middot; <a href="https://github.com/Silicon-Melter/retina-ai">Code and full results</a></p>
+
+<p class="lead">In Bangkok, an ambulance stuck behind a queue at a red light loses minutes its patient may not have. RETINA uses the traffic cameras the city already has to see those queues, and turns each light on the ambulance's route green early enough that the queue has gone by the time the ambulance arrives.</p>
+<p>RETINA was a team project at KMITL. This page is about its AI and traffic side: reading queues from a camera, placing the camera on the map, the route planner, and the server that joins them. That part is now open source as <a href="https://github.com/Silicon-Melter/retina-ai">retina-ai</a>. One thing up front: every planner result here comes from a traffic simulator. RETINA has never switched a real traffic light.</p>
+
+<h2>Why a green light near the junction is too late</h2>
+<p>Many cities already help ambulances with <em>signal pre-emption</em>: a light turns green when the ambulance gets close; in our tests, within 150 m. The trouble is the cars already waiting. If 20 cars are queued in two lanes, they need about 25 s to drive away: 2 s to start moving, then about one car every 2 s in each lane, plus a 3 s margin. At city speed, 150 m gives the ambulance about 15 s. The light is green, and the ambulance still meets the queue.</p>
+<figure>
+<svg viewBox="0 0 640 96" width="100%" role="img" aria-label="Time a queue of 20 cars in two lanes needs to leave: about 25 seconds. Time pre-emption at 150 metres gives: about 15 seconds.">
+<text x="0" y="16" font-weight="600">20 cars queued in two lanes (seconds)</text>
+<text x="0" y="46" class="muted">Queue needs to leave</text><rect class="b2" x="190" y="33" width="300" height="18" rx="2"/><text x="498" y="47">~25 s</text>
+<text x="0" y="76" class="muted">Pre-emption gives (150 m)</text><rect class="b1" x="190" y="63" width="180" height="18" rx="2"/><text x="378" y="77">~15 s</text>
+</svg>
+<figcaption>Clearing time = 2 s start-up + 20 cars &divide; (0.5 car/s &times; 2 lanes) + 3 s margin. The green has to start earlier, and how much earlier depends on the queue.</figcaption>
+</figure>
+<p>So the question was whether cameras could tell us how long each queue is, early enough to start every green at the right moment, and whether the route itself should be chosen with those greens in mind.</p>
+
+<h2>How it works</h2>
+<figure>
+<svg viewBox="0 0 420 256" width="100%" style="max-width:520px;display:block;margin:0 auto" role="img" aria-label="Diagram: an existing CCTV camera feeds perception on a roadside box, which counts the queue per lane. Only anonymous observations go to the server and to a 3D digital twin. The server passes live traffic to the planner, which picks the route and schedules early greens for the traffic lights, re-planning every second.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--muted)"/></marker></defs>
+<rect x="4" y="6" width="270" height="112" rx="10" style="fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 4"/>
+<text x="16" y="26" class="muted">Roadside</text>
+<g style="fill:var(--card);stroke:var(--fg);stroke-width:1.2">
+<rect x="14" y="40" width="112" height="62" rx="6"/>
+<rect x="152" y="40" width="112" height="62" rx="6"/>
+<rect x="302" y="40" width="112" height="62" rx="6"/>
+<rect x="302" y="164" width="112" height="62" rx="6" style="stroke:var(--accent);stroke-width:2"/>
+<rect x="152" y="164" width="112" height="62" rx="6"/>
+<rect x="14" y="164" width="112" height="62" rx="6"/>
+</g>
+<text x="70" y="67" text-anchor="middle">CCTV camera</text><text x="70" y="85" text-anchor="middle" class="muted">already there</text>
+<text x="208" y="67" text-anchor="middle">Perception</text><text x="208" y="85" text-anchor="middle" class="muted">queue per lane</text>
+<text x="358" y="67" text-anchor="middle">Server</text><text x="358" y="85" text-anchor="middle" class="muted">"the hub"</text>
+<text x="358" y="191" text-anchor="middle">Planner</text><text x="358" y="209" text-anchor="middle" class="muted">route + greens</text>
+<text x="208" y="191" text-anchor="middle">Traffic lights</text><text x="208" y="209" text-anchor="middle" class="muted">(simulated)</text>
+<text x="70" y="191" text-anchor="middle">Digital twin</text><text x="70" y="209" text-anchor="middle" class="muted">3D live view</text>
+<g style="fill:none;stroke:var(--muted);stroke-width:1.5" marker-end="url(#ar)">
+<path d="M126,71H148"/>
+<path d="M264,71H298"/>
+<path d="M358,102V160"/>
+<path d="M302,195H268"/>
+<path d="M208,102V136H70V160"/>
+</g>
+<text x="366" y="136" class="muted" style="font-size:11px">live traffic</text>
+<text x="358" y="246" text-anchor="middle" class="muted" style="font-size:11px">re-plans every second</text>
+</svg>
+<figcaption>The roadside box sends only an anonymous observation each second. No image, box or track ID leaves it.</figcaption>
+</figure>
+<ul>
+<li><strong>Perception.</strong> Once a second, a detector (D-FINE-X) finds the vehicles in a camera frame, and the queue in each lane is counted from the stop line back to the first gap.</li>
+<li><strong>Map.</strong> Each camera is calibrated to the ground, so a pixel in the image becomes a latitude and longitude.</li>
+<li><strong>Server.</strong> It takes the observations in, shows a dashboard and a live traffic map, and queues route requests for the planner.</li>
+<li><strong>Planner.</strong> It picks the route and schedules the greens, below.</li>
+</ul>
+
+<h2>The planner</h2>
+<p>The idea is to work backwards from the hospital. If you know when the ambulance will reach each light, and how long that light's queue needs to leave, you know when its green must start.</p>
+<ol>
+<li><strong>Live costs.</strong> A travel time for every road from current speeds. At each light: 10 s, plus the time the stopped cars need to leave at 0.5 cars per second per lane. Smoothed over 30 s.</li>
+<li><strong>A time wave.</strong> One Dijkstra search backwards from the hospital gives every road in the city its seconds-to-hospital.</li>
+<li><strong>Alternatives.</strong> Make the best route's roads 1.5&times; slower and search again. Keep up to three routes that share at most 70% of their roads and take at most 1.5&times; the best time.</li>
+<li><strong>Early greens.</strong> For each light in order, the green starts at the ambulance's arrival time minus the queue's clearing time, at most 90 s early. A delay at one light pushes the later ones back.</li>
+<li><strong>Choice.</strong> Each route is scored by its predicted arrival <em>with</em> its planned greens. The earliest wins.</li>
+<li><strong>Control.</strong> While the ambulance drives, everything is re-planned every second. Every switch gets a yellow and an all-red, a green lasts at least 5 s, and a cross street is held for at most 90 s.</li>
+</ol>
+
+<h2>How we tested it</h2>
+<p>We built a simulation of the streets around Hua Chiew Hospital in central Bangkok in SUMO, an open-source traffic simulator, from OpenStreetMap: 3,596 roads and 38 traffic lights. The usual ambulance route is 2.5 km long through 5 controlled junctions. The simulated ambulance can't run a red light or push through traffic, so any time it saves has to come from the signals and the route. Every test ran at three traffic levels, with no incident or with a road blocked.</p>
+<ul>
+<li><strong>Same traffic for every method.</strong> A random seed fixes the traffic, and every method runs on the same seeds, so each comparison is the same traffic with and without RETINA.</li>
+<li><strong>Held-out seeds.</strong> The controller was fixed on seeds 0&ndash;29 and then tested once on seeds 30&ndash;59, which nothing had been tuned on.</li>
+<li><strong>Bars before runs.</strong> Each pass line was written down before the runs it judges, and a failed bar stays failed.</li>
+</ul>
+<p>RETINA was compared with no help, with pre-emption at 150 m, with the shortest route, and with each half of RETINA on its own (route choice only, early greens only).</p>
+
+<h2>Results</h2>
+<figure>
+<svg viewBox="0 0 640 236" width="100%" role="img" aria-label="Median ambulance trip in minutes. Normal traffic, 180 trips from 20 start points: no help 6.5, pre-emption 4.9, RETINA 4.8. Usual road blocked, 60 trips: no help 12.6, pre-emption 10.0, RETINA 5.0.">
+<text x="0" y="16" font-weight="600">Normal traffic, 180 trips (median minutes, lower is better)</text>
+<text x="0" y="44" class="muted">No help</text><rect class="b1" x="150" y="31" width="206" height="18" rx="2"/><text x="364" y="45">6.5</text>
+<text x="0" y="72" class="muted">Pre-emption</text><rect class="b1" x="150" y="59" width="155" height="18" rx="2"/><text x="313" y="73">4.9</text>
+<text x="0" y="100" class="muted">RETINA</text><rect class="b2" x="150" y="87" width="152" height="18" rx="2"/><text x="310" y="101">4.8</text>
+<text x="0" y="140" font-weight="600">Usual road blocked, 60 trips</text>
+<text x="0" y="168" class="muted">No help</text><rect class="b1" x="150" y="155" width="400" height="18" rx="2"/><text x="558" y="169">12.6</text>
+<text x="0" y="196" class="muted">Pre-emption</text><rect class="b1" x="150" y="183" width="317" height="18" rx="2"/><text x="475" y="197">10.0</text>
+<text x="0" y="224" class="muted">RETINA</text><rect class="b2" x="150" y="211" width="159" height="18" rx="2"/><text x="317" y="225">5.0</text>
+</svg>
+<figcaption>Trips from 20 start points 1.5&ndash;4 km from the hospital, SUMO's default signal timings. With normal traffic RETINA only ties pre-emption; with the usual road blocked it takes another route and clears it ahead.</figcaption>
+</figure>
+<table>
+<tr><th>Test</th><th>Pass bar</th><th>Result</th></tr>
+<tr><td>Full planner vs the strongest other method,<br>9 traffic and incident conditions, held-out seeds</td><td>faster, with the 95% interval<br>above zero, in every condition</td><td><strong>Met</strong>: 9 of 9, by 22&ndash;96 s</td></tr>
+<tr><td>Same, with signal timings measured<br>from real camera video</td><td>same</td><td>8 of 9 (7 of 9 held-out)</td></tr>
+<tr><td>20 other start points, no incident</td><td>faster than pre-emption<br>on &ge; 90% of trips</td><td><strong>Not met</strong>: 48&ndash;62%, a tie</td></tr>
+<tr><td>Extra delay for other traffic</td><td>&le; +5 s per vehicle</td><td><strong>Not met</strong> when an incident<br>forces a detour</td></tr>
+<tr><td>Simulated traffic vs real counts (GEH)</td><td>GEH &lt; 5 on &ge; 85%<br>of counts</td><td><strong>Not met</strong>: 1 of 6 counts</td></tr>
+</table>
+<p>Two of these failures say the most about the method.</p>
+<ul>
+<li><strong>The tie.</strong> Early greens only help when there is a queue to clear. On the 20 test routes the longest queue had a median of 1.4&ndash;2.6 vehicles, so pre-emption already did the job, and early greens alone also tied it. RETINA's clear wins came from leaving a blocked road and clearing a new one ahead.</li>
+<li><strong>The cost to everyone else.</strong> On the detour, almost all of the extra delay came from one junction: its early green clears a long queue for the ambulance and jams the cross street it holds. Capping that green at 30 s brings the cost down from +23.2 to +2.9 s per vehicle, but the ambulance then takes 512 s instead of 368 s. No setting met both bars, so that trade-off belongs to the traffic operator, not to the planner.</li>
+</ul>
+<p>The traffic test failing matters too: the simulated streets can't carry the real volumes counted from archive video, so the absolute numbers describe this simulation more than they describe Bangkok.</p>
+
+<h2>Counting queues from one camera</h2>
+<p>For perception we used one public Bangkok traffic camera: 352&times;288 images, about one a second, four lanes. We counted the queue in each lane by hand on 153 frames and set the bar before labelling: the error per lane at the 90th percentile (P90) must be at most 2 vehicles.</p>
+<table>
+<tr><th>Lane</th><th class="n">P90 error (vehicles)</th><th class="n">Mean error</th></tr>
+<tr><td>1</td><td class="n">3.0</td><td class="n">1.21</td></tr>
+<tr><td>2</td><td class="n">2.0</td><td class="n">0.73</td></tr>
+<tr><td>3</td><td class="n">4.0</td><td class="n">1.33</td></tr>
+<tr><td>4</td><td class="n">3.0</td><td class="n">0.96</td></tr>
+</table>
+<p>The bar was <strong>not met</strong>: only lane 2 passes. At night (P90 1.1) and off-peak (2.0) the counts are good enough; in the evening peak (5.0) they are not. Small, overlapping vehicles in a low-resolution image get missed, and the detector undercounts in every lane. Segmentation masks from SAM 2.1 and SAM 3 and a fine-tune on our own boxes gave no gain. Speed is not the problem: D-FINE-X takes 48&ndash;51 ms per frame on an NVIDIA Jetson Thor at the roadside, well inside the one-second budget.</p>
+
+<h2>Field test: a live digital twin</h2>
+<p>On 7 December 2026 we ran the roadside part for real, with our own camera on a footbridge over a level crossing. The detector and the calibration ran on the Jetson Thor, which sent only anonymous observations to a 3D digital twin for about an hour, up to 15.3 a second. In a dense queue the twin showed about 15 of the 19&ndash;20 vehicles the camera reported, because the simulated road has fewer lanes than the real one. Positions were not checked against GPS.</p>
+
+<h2>What I learned</h2>
+<ul>
+<li><strong>A bar written beforehand is what makes a tie visible.</strong> 4.8 minutes against 4.9 would have been easy to call a win. The bar said "faster on 90% of trips", and it was 48&ndash;62%.</li>
+<li><strong>Find out where the gain comes from.</strong> Running each half of RETINA on its own showed that early greens add little on lightly queued routes; the big savings came from route choice when a road was blocked.</li>
+<li><strong>Helping one vehicle has a cost someone else pays.</strong> The other-traffic bar failed exactly where the ambulance gained most. That is a policy choice, and the planner should expose it, not hide it.</li>
+<li><strong>A simulation is only as good as its traffic.</strong> The signal timings measured from video were nothing like the simulator's default: daytime cycles of 157&ndash;416 s at one junction against 90 s, and the counts never matched. Measuring the real thing early would have changed what we tested.</li>
+<li><strong>A camera's worst hour decides.</strong> Averages looked fine; the evening peak, when an ambulance most needs the count, is where it failed.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+<li>No field trial of the planner: every arrival time is from SUMO, and no real light was switched.</li>
+<li>In simulation the planner reads queues straight from SUMO. Camera error was tested only as simulated noise: without an incident almost no sensing is needed, but with one the planner needs a camera that sees it.</li>
+<li>Perception: one camera, one view, one annotator, 153 of 500 sampled frames counted.</li>
+<li>The route is chosen once, at departure, and the simulated ambulance keeps to one lane.</li>
+</ul>
+<p class="note">Code (MIT licence), every experiment's setup, pass bar and verdict are in <a href="https://github.com/Silicon-Melter/retina-ai">the repository</a> (<a href="https://github.com/Silicon-Melter/retina-ai/blob/main/docs/RESULTS.md">results</a>). Road data &copy; OpenStreetMap contributors (ODbL). Camera footage is not published, under Thailand's personal data law (PDPA).</p>
+</main>
+</div>
+<footer><div class="bar">
+<span>&copy; 2026 Noppawit Tharakittikirati</span>
+<span>Plain HTML and CSS, hosted on GitHub Pages</span>
+</div></footer>
+</body>
+</html>
