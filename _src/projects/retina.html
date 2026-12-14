@@ -4,7 +4,7 @@ nav: projects
 date: 2026-12
 when: Oct–Dec 2026
 selected: yes
-thumb: /assets/thumbs/retina.svg
+thumb: /assets/thumbs/retina-twin.jpg
 code: https://github.com/Silicon-Melter/retina-ai
 card: Early green lights for ambulances, planned from existing traffic cameras. In a Bangkok simulation with the usual road blocked, 5.0 min against 10.0 for today's pre-emption; with no incident, a tie.
 ---
@@ -17,8 +17,8 @@ card: Early green lights for ambulances, planned from existing traffic cameras. 
 <h2>Why a green light near the junction is too late</h2>
 <p>Many cities already help ambulances with <em>signal pre-emption</em>: a light turns green when the ambulance gets close; in our tests, within 150 m. The trouble is the cars already waiting. If 20 cars are queued in two lanes, they need about 25 s to drive away: 2 s to start moving, then about one car every 2 s in each lane, plus a 3 s margin. At city speed, 150 m gives the ambulance about 15 s. The light is green, and the ambulance still meets the queue.</p>
 <figure>
-<img src="/assets/retina/stuck-at-red.jpg" alt="3D illustration at night: an ambulance at the back of a long queue of cars waiting at a red light under an elevated road" width="1400" height="604">
-<figcaption>The problem in one picture: the ambulance reaches the back of the queue before the queue has started to move. Illustration from our pitch deck, not simulation output.</figcaption>
+<img src="/assets/retina/bangkok-queue.jpg" alt="A Bangkok junction at rush hour seen from above: motorcycles packed at the stop line and every lane of cars queued back behind them, high-rise buildings on both sides" width="1200" height="803">
+<figcaption>A Bangkok junction at rush hour: every lane queued back from the stop line. An ambulance arriving here has to wait for all of it to move. Photo: Bernard Spragg, 2009, public domain (CC0), via <a href="https://commons.wikimedia.org/wiki/File:Bangkok_Traffic._(48058090672).jpg">Wikimedia Commons</a>.</figcaption>
 </figure>
 <figure>
 <svg viewBox="0 0 640 96" width="100%" role="img" aria-label="Time a queue of 20 cars in two lanes needs to leave: about 25 seconds. Time pre-emption at 150 metres gives: about 15 seconds.">
@@ -72,8 +72,8 @@ card: Early green lights for ambulances, planned from existing traffic cameras. 
 <h2>The planner</h2>
 <p>The idea is to work backwards from the hospital. If you know when the ambulance will reach each light, and how long that light's queue needs to leave, you know when its green must start.</p>
 <figure>
-<img src="/assets/retina/green-ahead.jpg" alt="3D illustration from above: an ambulance on a city road with a green path drawn ahead of it through several junctions, the traffic lights along it green and the cars ahead already moving" width="1400" height="632">
-<figcaption>The idea: every light on the route turns green early enough that its queue is gone by the time the ambulance arrives, one light after another. Illustration from our pitch deck.</figcaption>
+<img src="/assets/retina/sumo-4m10s.jpg" alt="Two simulator views of the same stretch of road at the same moment. Left, with pre-emption: the ambulance, circled, is at the back of a long queue. Right, with RETINA's early greens: the road behind it is clear and the ambulance, circled, is two junctions further on." width="1452" height="460">
+<figcaption>One run from the experiment, same traffic in both, 4 min 10 s after the ambulance left. With pre-emption (left) it is at the back of a queue; with RETINA's early greens on the same route (right) the queues have already cleared and it is two junctions further on. It reached the hospital after 587 s with pre-emption and 452 s with early greens. SUMO, measured signal timings, mid traffic, seed 43: one run, not an average (averages are under Results).</figcaption>
 </figure>
 <ol>
 <li><strong>Live costs.</strong> A travel time for every road from current speeds. At each light: 10 s, plus the time the stopped cars need to leave at 0.5 cars per second per lane. Smoothed over 30 s.</li>
@@ -86,6 +86,10 @@ card: Early green lights for ambulances, planned from existing traffic cameras. 
 
 <h2>How we tested it</h2>
 <p>We built a simulation of the streets around Hua Chiew Hospital in central Bangkok in SUMO, an open-source traffic simulator, from OpenStreetMap: 3,596 roads and 38 traffic lights. The usual ambulance route is 2.5 km long through 5 controlled junctions. The simulated ambulance can't run a red light or push through traffic, so any time it saves has to come from the signals and the route. Every test ran at three traffic levels, with no incident or with a road blocked.</p>
+<figure>
+<img src="/assets/retina/network.svg" alt="Map of the simulated network around Hua Chiew Hospital: a dense grid of grey roads, 38 red traffic-light dots, the usual ambulance route in blue from the start in the west to the hospital in the east, and 20 open circles marking the other test start points" width="1000" height="864">
+<figcaption>The test network, drawn from the simulation's own files: every road the simulator models, its 38 traffic lights, the usual route from the start to Hua Chiew Hospital, and the 20 other start points used to test trips the planner was not designed on. Road data &copy; OpenStreetMap contributors.</figcaption>
+</figure>
 <ul>
 <li><strong>Same traffic for every method.</strong> A random seed fixes the traffic, and every method runs on the same seeds, so each comparison is the same traffic with and without RETINA.</li>
 <li><strong>Held-out seeds.</strong> The controller was fixed on seeds 0&ndash;29 and then tested once on seeds 30&ndash;59, which nothing had been tuned on.</li>
@@ -136,8 +140,12 @@ card: Early green lights for ambulances, planned from existing traffic cameras. 
 <h2>Field test: a live digital twin</h2>
 <p>On 7 December 2026 we ran the roadside part for real, with our own camera on a footbridge over a level crossing. The detector and the calibration ran on the Jetson Thor, which sent only anonymous observations to a 3D digital twin for about an hour, up to 15.3 a second. In a dense queue the twin showed about 15 of the 19&ndash;20 vehicles the camera reported, because the simulated road has fewer lanes than the real one. Positions were not checked against GPS.</p>
 <figure>
-<img src="/assets/retina/only-dots-leave.jpg" alt="3D illustration of the roadside setup: the camera's video goes into a box labelled Advantech Jetson Thor, and only a stream of green anonymous dots rises from it towards the server" width="1320" height="360">
-<figcaption>The privacy edge as drawn in our pitch deck: the camera's video stays in the roadside box, and the Jetson Thor sends on only anonymous dots (class, position, lane).</figcaption>
+<img src="/assets/retina/field-hardware.jpg" alt="An open grey outdoor cabinet on the steel floor of a footbridge, holding the Jetson Thor, a network switch, a router and a power supply, with cables running to the camera; the road is visible below through the railings" width="1280" height="960">
+<figcaption>The roadside setup on the footbridge on 7 December: the Jetson Thor, a network switch and a router in an outdoor cabinet, wired to our camera.</figcaption>
+</figure>
+<figure>
+<img src="/assets/retina/field-twin.jpg" alt="The 3D digital twin of the level crossing at 16:28: grey 3D buildings, the camera's field of view in yellow, and car models on the road where the camera saw vehicles" width="1280" height="634">
+<figcaption>The live twin at 16:28 that afternoon. Each car model stands for a vehicle the camera saw at that second, placed from its class and map position only. Map data &copy; OpenStreetMap contributors.</figcaption>
 </figure>
 
 <h2>What I learned</h2>
