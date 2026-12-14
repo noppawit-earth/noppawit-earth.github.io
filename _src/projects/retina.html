@@ -17,6 +17,10 @@ card: Early green lights for ambulances, planned from existing traffic cameras. 
 <h2>Why a green light near the junction is too late</h2>
 <p>Many cities already help ambulances with <em>signal pre-emption</em>: a light turns green when the ambulance gets close; in our tests, within 150 m. The trouble is the cars already waiting. If 20 cars are queued in two lanes, they need about 25 s to drive away: 2 s to start moving, then about one car every 2 s in each lane, plus a 3 s margin. At city speed, 150 m gives the ambulance about 15 s. The light is green, and the ambulance still meets the queue.</p>
 <figure>
+<img src="/assets/retina/stuck-at-red.jpg" alt="3D illustration at night: an ambulance at the back of a long queue of cars waiting at a red light under an elevated road" width="1400" height="604">
+<figcaption>The problem in one picture: the ambulance reaches the back of the queue before the queue has started to move. Illustration from our pitch deck, not simulation output.</figcaption>
+</figure>
+<figure>
 <svg viewBox="0 0 640 96" width="100%" role="img" aria-label="Time a queue of 20 cars in two lanes needs to leave: about 25 seconds. Time pre-emption at 150 metres gives: about 15 seconds.">
 <text x="0" y="16" font-weight="600">20 cars queued in two lanes (seconds)</text>
 <text x="0" y="46" class="muted">Queue needs to leave</text><rect class="b2" x="190" y="33" width="300" height="18" rx="2"/><text x="498" y="47">~25 s</text>
@@ -67,6 +71,10 @@ card: Early green lights for ambulances, planned from existing traffic cameras. 
 
 <h2>The planner</h2>
 <p>The idea is to work backwards from the hospital. If you know when the ambulance will reach each light, and how long that light's queue needs to leave, you know when its green must start.</p>
+<figure>
+<img src="/assets/retina/green-ahead.jpg" alt="3D illustration from above: an ambulance on a city road with a green path drawn ahead of it through several junctions, the traffic lights along it green and the cars ahead already moving" width="1400" height="632">
+<figcaption>The idea: every light on the route turns green early enough that its queue is gone by the time the ambulance arrives, one light after another. Illustration from our pitch deck.</figcaption>
+</figure>
 <ol>
 <li><strong>Live costs.</strong> A travel time for every road from current speeds. At each light: 10 s, plus the time the stopped cars need to leave at 0.5 cars per second per lane. Smoothed over 30 s.</li>
 <li><strong>A time wave.</strong> One Dijkstra search backwards from the hospital gives every road in the city its seconds-to-hospital.</li>
@@ -127,6 +135,10 @@ card: Early green lights for ambulances, planned from existing traffic cameras. 
 
 <h2>Field test: a live digital twin</h2>
 <p>On 7 December 2026 we ran the roadside part for real, with our own camera on a footbridge over a level crossing. The detector and the calibration ran on the Jetson Thor, which sent only anonymous observations to a 3D digital twin for about an hour, up to 15.3 a second. In a dense queue the twin showed about 15 of the 19&ndash;20 vehicles the camera reported, because the simulated road has fewer lanes than the real one. Positions were not checked against GPS.</p>
+<figure>
+<img src="/assets/retina/only-dots-leave.jpg" alt="3D illustration of the roadside setup: the camera's video goes into a box labelled Advantech Jetson Thor, and only a stream of green anonymous dots rises from it towards the server" width="1320" height="360">
+<figcaption>The privacy edge as drawn in our pitch deck: the camera's video stays in the roadside box, and the Jetson Thor sends on only anonymous dots (class, position, lane).</figcaption>
+</figure>
 
 <h2>What I learned</h2>
 <ul>
