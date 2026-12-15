@@ -1,0 +1,83 @@
+title: Measuring a car's speed from its dashcam
+description: Predicting a car's speed frame by frame from front-camera video: a bird's-eye view of the road, an ensemble of five ConvNeXt networks, and a test set scored only once, at 1.14 km/h RMSE.
+nav: projects
+date: 2026-10
+when: Oct 2026
+code: https://github.com/Silicon-Melter/dashcam-speed-bev
+card: Warping the road into a bird's-eye view lets a CNN measure speed in metres: 1.14 km/h error over 9,600 test frames, scored once.
+thumb: /assets/thumbs/dashcam-speed.jpg
+---
+<h1>Measuring a car's speed from its dashcam</h1>
+<p class="meta">Oct 2026 &middot; Deep learning course, final assignment &middot; Python, PyTorch, timm, OpenCV &middot; <a href="https://github.com/Silicon-Melter/dashcam-speed-bev">Code on GitHub</a></p>
+<p class="lead">From front-camera video alone, predict how fast the car is driving, frame by frame. The final model is off by <strong>1.14 km/h</strong> (RMSE, 0.316 m/s) over 9,600 test frames it never saw, and the test set was scored exactly once.</p>
+
+<figure>
+<img src="/assets/dashcam-speed/test_full.png" alt="Predicted and real speed over all 9,600 test frames, eight one-minute segments side by side: the orange prediction follows the black real speed from stops at 0 km/h up to about 118 km/h" width="1390" height="530" style="background:#fff">
+<figcaption>All 9,600 test frames: real speed (black) and the model's prediction (orange), eight one-minute segments side by side, from stop-and-go traffic to 118 km/h on the highway.</figcaption>
+</figure>
+
+<h2>Why it is hard</h2>
+<p>A single photo holds no speed at all: a parked car and one doing 100 km/h can take the same picture. Speed only shows in how the scene moves between frames, and even that is ambiguous. Image motion grows with speed but shrinks with distance, so a fast car passing far-away trees looks like a slow car passing a near wall. My first model, a CNN on optical flow, had to guess distance from what things looked like. On drives it had not seen, its whole-minute average was off by up to 3.5 m/s.</p>
+
+<h2>The idea: look at the road from above</h2>
+<p>The road is the one surface whose distance is known. The camera sits at a fixed height (1.22 m) with a known lens, so every pixel of road maps to a point on the ground a known number of metres ahead and to the side. I warp each frame onto that ground grid, 6.5 to 26 m ahead and 6 m to each side, into a <strong>bird's-eye view</strong>. In it, every lane dash and crack in the asphalt moves by exactly <em>speed &times; time between frames</em>, wherever it is. Measuring speed becomes measuring a shift in metres.</p>
+<figure>
+<img src="/assets/dashcam-speed/bev_input.png" alt="Left, a dashcam frame of a highway under a bridge. Middle, the same road warped to a top-down view, 6 to 26 metres ahead, with the lane dashes vertical. Right, nine such views stacked, covering 0.4 seconds before and after the frame" width="952" height="336" loading="lazy" style="background:#fff">
+<figcaption>One input: the camera frame, its bird's-eye view of the road, and the stack of 9 views (&plusmn;0.4 s) the network reads. The vanishing point needed for the warp comes from each segment's own optical flow, so the same steps run on the test video.</figcaption>
+</figure>
+
+<h2>The model</h2>
+<p>The 9 stacked views go into a ConvNeXt-Tiny network (27.8 million parameters, ImageNet-pretrained, its first layer adapted to 9 channels), which outputs one number: the speed. The final answer averages five copies trained with different random seeds, each also run on the mirrored input, and then smooths each one-minute segment with a Savitzky&ndash;Golay filter.</p>
+<figure>
+<img src="/assets/dashcam-speed/architecture.jpg" alt="Architecture diagram: input of 9 bird's-eye frames, 9 by 196 by 240, through a ConvNeXt stem and four stages down to 768 by 6 by 7, global average pooling, and a linear layer to one speed value" width="1600" height="900" loading="lazy">
+<figcaption>The network with the shape of every tensor, and the training recipe.</figcaption>
+</figure>
+
+<h2>How it got there</h2>
+<p>I made every decision on cross-validation over the 60 one-minute training segments, grouped by drive (about 11 drives) so that no drive is in two folds. The 8 validation segments served as a second check. A change stayed only if it beat the current best by more than its measurement noise.</p>
+<figure>
+<img src="/assets/dashcam-speed/journey.png" alt="Line chart of error after each adopted change: cross-validation error falls from 3.02 to 0.81 m/s and validation error from 0.80 to 0.34 m/s; the single test score is 0.316 m/s, below the 0.5 m/s target" width="1575" height="690" loading="lazy" style="background:#fff">
+<figcaption>Error after each change I kept. Blue: cross-validation on the training segments; orange: validation; green: the single test score.</figcaption>
+</figure>
+<table class="wrap">
+<tr><th>Change</th><th>What it did</th></tr>
+<tr><td>Optical flow &rarr; bird's-eye view</td><td>Validation error 2.46 &rarr; 0.71 m/s; the per-segment bias from guessing depth was gone</td></tr>
+<tr><td>Fake cars pasted into the view</td><td>Cars covering the road were the main failure; error 2.36 &rarr; 1.60 m/s</td></tr>
+<tr><td>"Standing still" samples</td><td>The model gave a speed to unfamiliar still scenes; error on stopped frames 5.4 &rarr; 0.17 m/s</td></tr>
+<tr><td>Attention pooling</td><td>Worse, dropped</td></tr>
+<tr><td>12 instead of 8 epochs</td><td>No gain, dropped</td></tr>
+</table>
+
+<h2>Keeping the test honest</h2>
+<p>With only 8 validation segments, tuning on them again and again quietly overfits them. So:</p>
+<ul>
+<li>The code refuses to open the test labels: a Python audit hook blocks any read of them unless the final evaluation runs.</li>
+<li>Before the labels were opened, I wrote down which prediction file would be scored (by its SHA-256 hash), how, and what I expected: about 0.30 m/s, between 0.25 and 0.45. The scoring script checks that hash.</li>
+<li>The test set was scored <strong>once</strong>. It came out at 0.316 m/s, within the range I predicted beforehand.</li>
+</ul>
+
+<h2>Results</h2>
+<table>
+<tr><th>Over all 9,600 test frames</th><th>RMSE</th></tr>
+<tr><td>Final prediction</td><td><strong>1.14 km/h</strong> (0.316 m/s)</td></tr>
+<tr><td>Before smoothing</td><td>1.65 km/h (0.458 m/s)</td></tr>
+<tr><td>Stopped frames / moving frames</td><td>0.70 / 1.16 km/h</td></tr>
+</table>
+<figure>
+<img src="/assets/dashcam-speed/test_segments.png" alt="Eight small line charts, one per test segment, each comparing predicted and true speed over 60 seconds, with per-drive errors from 0.51 to 1.55 km/h" width="1190" height="749" loading="lazy" style="background:#fff">
+<figcaption>Each test segment on its own scale. The worst two (408, 413) are highway segments where the prediction is shifted by a near-constant offset.</figcaption>
+</figure>
+
+<h2>What it gets wrong</h2>
+<ul>
+<li>The remaining error is mostly a steady offset on a few segments, not noise. A small error in the horizon line or camera tilt scales the bird's-eye view and would explain that; I did not verify it.</li>
+<li>It relies on one car and one camera with a known height, and on a flat road. Another car needs its camera height and lens set.</li>
+<li>The smoothing looks 6 s into the future, which is fine offline but not live. The unsmoothed error, 1.65 km/h, is the number for live use.</li>
+</ul>
+
+<h2>What I learned</h2>
+<ul>
+<li>Putting the right geometry into the input beat every change to the network: the bird's-eye view cut the error more than three times.</li>
+<li>Most gains after that came from data: showing the model the situations it failed on (cars in the way, standing still).</li>
+<li>A test score is only worth something if you can show you did not tune on it. Locking the labels in code and writing the expected result down first made 1.14 km/h a number I trust.</li>
+</ul>
