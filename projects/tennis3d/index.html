@@ -86,7 +86,7 @@
 <video src="/assets/tennis3d/close-call-slowmo.mp4" poster="/assets/tennis3d/close-call-slowmo-poster.jpg" controls muted playsinline preload="none" width="100%"></video>
 <figcaption>The closest call of the rally (shot 16, bounce at about 24.8 s) at &frac14; speed, with a 3&times; zoom on the far singles sideline: IN. This run says 1.3 cm; across runs it moved between 1 and 8 cm, so &ldquo;in by a few cm&rdquo; is the honest reading (one pixel is 1&ndash;2 cm at the far sideline).</figcaption>
 </figure>
-<p>That a real ball flight fits every shot of an AI-generated video to within a few pixels is interesting on its own: the video model has learned fairly physical ball motion.</p>
+<p>A real ball flight fits every shot of this AI-generated video to within a few pixels, but often only by starting the shot in the wrong place (see the limits below), so this doesn't show that the video's ball motion is physical.</p>
 
 
 <h2>What Astra published, and how it compares</h2>
@@ -96,6 +96,10 @@
 <li>a short formula, run in the browser, that turns these into 3D. It assumes a fixed court perspective, puts the ball 1 m above the ground at every rally hit (2.65 m at the serve) and on the ground at every bounce, and interpolates the depth <em>linearly</em> in between. There is no gravity, drag or spin in it.</li>
 </ul>
 <p>The page does not say whether Astra produced that formula or OpenAI's web team wrote it to display Astra's 2D output. Either way, I recomputed the 3D bounces exactly as the page does and put them next to ours.</p>
+<figure>
+<video src="/assets/tennis3d/astra-vs-ours-3d.mp4" poster="/assets/tennis3d/astra-vs-ours-3d-poster.jpg" controls muted playsinline preload="none" width="100%"></video>
+<figcaption>Astra's 3D output (left) and ours (right), drawn with the same camera, with the current shot from the side below. Neither is right everywhere. Many of our shots start in the wrong place and the path jumps at the hits. Astra's path joins up, but passes below the top of the net on 5 of 16 shots (ours on 1).</figcaption>
+</figure>
 <figure>
 <img src="/assets/tennis3d/astra-vs-ours.svg" alt="Overhead court with the 16 first bounces of the rally: green circles for our physics fit and yellow crosses for Astra, mostly close together. A zoomed inset of shot 16 shows our ball touching the singles sideline (IN by 1.3 cm) and Astra's ball beyond it (OUT by 9.6 cm)" width="1440" height="598" loading="lazy">
 <figcaption>The 16 first bounces. Across the court the two agree closely; along the court (depth, the hard direction from one camera) they differ more: median 36 cm, worst 2.9 m. On shot 16 the across-court difference of 11 cm is enough to flip the call.</figcaption>
@@ -107,13 +111,16 @@
 <tr><td>3D model</td><td>ball flight with gravity, drag, spin and bounce, fitted to every frame</td><td>depth interpolated linearly between hits (1 m) and bounces (0 m)</td></tr>
 <tr><td>First bounces in</td><td>16 of 16</td><td>15 of 16</td></tr>
 <tr><td>Shot 16 (the close call)</td><td><strong>IN</strong>, ball centre 1.3 cm inside the line's outer edge</td><td><strong>OUT</strong>, ball centre 9.6 cm beyond it</td></tr>
+<tr><td>Path joins up from shot to shot</td><td><strong>no</strong>: jumps of 7.6 m median, 15 m worst</td><td>yes, by construction</td></tr>
+<tr><td>Shots passing below the top of the net</td><td>1 of 16</td><td>5 of 16</td></tr>
 <tr><td>Accuracy, cost, runtime</td><td>6.4 cm median (simulated); 46 s on a CPU; free</td><td>not published</td></tr>
 </table>
-<p>Which call is right? The clip is AI-generated, so there is no true answer to check against. Three things point to <strong>in</strong>: a ball flight that obeys physics fits that shot to 4 px; in the frames themselves the ball touches the sideline; and OpenAI's own audio timeline starts the crowd's reaction at that bounce, as for a winner. It is also the only first bounce that Astra's published view puts out, so it is most likely the bounce behind a critic's point that the overhead view calls out a ball the video shows in.</p>
+<p>Which call is right? The clip is AI-generated, so there is no true answer to check against. Two things point to <strong>in</strong>: in the frames themselves the ball touches the sideline, and OpenAI's own audio timeline starts the crowd's reaction at that bounce, as for a winner. Our physics fit also says in, but that is weaker evidence: it matches the shot to 4 px while starting it about 6 m in front of where Astra puts the hit. It is also the only first bounce that Astra's published view puts out, so it is most likely the bounce behind a critic's point that the overhead view calls out a ball the video shows in.</p>
 
 <h2>What this does not prove</h2>
 <ul>
-<li><strong>No ground truth on the clip.</strong> It is AI-generated, so there I can only show the reconstruction is consistent (low reprojection error, physical bounces), not that it is correct. The centimetre figures come from simulation.</li>
+<li><strong>No ground truth on the clip.</strong> It is AI-generated, so there I can only show the reconstruction is consistent with the image (low reprojection error, plausible bounces), not that it is correct. The centimetre figures come from simulation.</li>
+<li><strong>On this clip our shot starts are wrong.</strong> Only the bounces are well pinned down. At 14 of 16 hits our path starts away from the player: seven of the eight far-side shots start 2&ndash;6 m from the net, and most near-side shots 7&ndash;10 m behind the baseline. The path jumps by a median of 7.6 m (up to 15 m) from one shot to the next, so the speeds and net clearances shown for this clip can't be trusted. The low pixel error hid this: along the line of sight, one camera barely sees depth.</li>
 <li><strong>The hit times were picked by hand,</strong> from the ball track and the hit sounds, and checked frame by frame. Four automatic hit detectors passed their simulated tests but failed on this clip.</li>
 <li><strong>The learned model did not transfer.</strong> Trained at 50 fps with another camera, it is off by 39&ndash;777 px on the 24 fps clip. The physics fit works at any frame rate.</li>
 <li><strong>The renders are simple.</strong> Depth networks may do better on real footage than on flat-shaded renders, though the few-pixel ball is the same problem in real video.</li>
