@@ -1,0 +1,84 @@
+title: Rebuilding OpenAI's tennis demo with classical computer vision
+description: A tennis ball's 3D flight from one camera, rebuilt with court calibration and ball physics, measured against depth networks and a learned model on simulated rallies with exact ground truth: 6.4 cm median error, 2.3 s per rally on a CPU.
+nav: projects
+date: 2026-12
+when: Dec 2026
+code: https://github.com/Silicon-Melter/tennis3d
+card: OpenAI's GPT-6.3 Astra demo rebuilt with court calibration and ball physics: 6.4 cm median 3D error, 152 of 153 in/out calls, seconds on a CPU.
+thumb: /assets/thumbs/tennis3d.jpg
+tag: CV
+selected: yes
+---
+<h1>Rebuilding OpenAI's tennis demo with classical computer vision</h1>
+<p class="meta">Dec 2026 &middot; Side project &middot; Python, NumPy, SciPy, OpenCV, PyTorch &middot; <a href="https://github.com/Silicon-Melter/tennis3d">Code on GitHub</a></p>
+<p class="lead">OpenAI launched GPT-6.3 Astra with a demo that rebuilds a tennis rally in 3D from one camera, with no accuracy, cost or runtime given. I rebuilt the same task with court calibration and ball physics and measured it on simulated rallies where the true path is known: <strong>6.4 cm</strong> median 3D error, 152 of 153 in/out calls right, 2.3 s per rally on a CPU.</p>
+
+<figure>
+<video src="/assets/tennis3d/demo.mp4" poster="/assets/tennis3d/demo-poster.jpg" controls muted playsinline preload="none" width="100%"></video>
+<figcaption>The rally from OpenAI's demo clip, reconstructed by the hybrid method. Left: every first bounce seen from above. Right: the 3D path with its shadow, and each shot's speed, net clearance and call. OpenAI's footage itself is not shown here.</figcaption>
+</figure>
+
+<h2>Why it is possible</h2>
+<p>One camera loses depth. Two pieces of prior knowledge bring it back:</p>
+<table class="wrap">
+<tr><th>Prior knowledge</th><th>What it gives</th></tr>
+<tr><td>The court has standard sizes (23.77 &times; 10.97 m, net 0.914 m at the centre)</td><td>The camera's position and lens from the court lines: full calibration</td></tr>
+<tr><td>A tennis ball is a projectile (gravity, drag, spin, bounce)</td><td>The <strong>metric scale</strong>: gravity's 9.81 m/s&sup2; means a ball can only fall so fast</td></tr>
+</table>
+<p>The hard part is measuring the result. I found no public real tennis dataset with true 3D ball positions, so I built a simulator: a ball with air drag, Magnus force from spin and bounces with friction; a broadcast-style camera; a renderer; and tracker noise (pixel jitter, missed detections, false positives). Every simulated rally comes with its exact 3D path.</p>
+
+<h2>Four methods</h2>
+<table class="wrap">
+<tr><th></th><th>Method</th><th>Idea</th></tr>
+<tr><td><strong>A</strong></td><td>Zero-shot depth networks (Depth Pro, Depth Anything V2)</td><td>Read the predicted depth at the ball's pixel. <strong>A+</strong> rescales the depth to the known court, to give the networks their best chance.</td></tr>
+<tr><td><strong>B</strong></td><td>Calibration + physics fit</td><td>For each shot, find the launch position, velocity and spin whose simulated flight best matches the 2D track (multiple shooting, robust least squares): the batch form of a Kalman smoother.</td></tr>
+<tr><td><strong>C</strong></td><td>Learned 2D&rarr;3D lifting</td><td>A small temporal transformer trained only on simulated rallies (120k steps, about 14 h on an RTX 3070).</td></tr>
+<tr><td><strong>H</strong></td><td>Hybrid</td><td>C's guess is the starting point of B's fit.</td></tr>
+</table>
+
+<h2>Results on 30 held-out simulated rallies</h2>
+<table>
+<tr><th>Method</th><th>Median error</th><th>Worst rally</th><th>In/out calls (of 153)</th><th>Close calls &le;25 cm (of 7)</th><th>Time per rally</th></tr>
+<tr><td>A+ depth networks*</td><td>6.4&ndash;6.7 m</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>0.1&ndash;0.6 s/frame, GPU</td></tr>
+<tr><td>B physics</td><td>6.7 cm</td><td>46 cm</td><td>151</td><td>7</td><td>4.2 s, CPU</td></tr>
+<tr><td>C learned</td><td>12.1 cm</td><td>26 cm</td><td>120</td><td>0</td><td>0.03 s</td></tr>
+<tr><td><strong>H hybrid</strong></td><td><strong>6.4 cm</strong></td><td><strong>12.6 cm</strong></td><td><strong>152</strong></td><td><strong>7</strong></td><td>2.3 s, CPU</td></tr>
+</table>
+<p class="note">*A was measured on 20 other rallies from the same simulator. Realistic tracker noise throughout; error is 3D RMSE per rally.</p>
+<ul>
+<li><strong>Depth networks fail here.</strong> At the ball's few pixels, the predicted depth follows the court behind the ball (correlation 0.64) more than the ball itself (0.30).</li>
+<li><strong>Physics is accurate but has a tail.</strong> A bad starting point can land the fit in a wrong solution (worst rally 46 cm).</li>
+<li><strong>The learned model is smooth but blind to bounces.</strong> It rounds off the sharp turn at a bounce, which is exactly where the in/out call is decided: 0 of 7 close calls.</li>
+<li><strong>The hybrid takes the best of both.</strong> It halves B's runtime and cuts its worst case from 46 cm to 13 cm.</li>
+</ul>
+
+<h2>On OpenAI's own clip</h2>
+<table>
+<tr><th>Step</th><th>Result</th></tr>
+<tr><td>Camera calibration from the court lines</td><td>0.46 px reprojection error</td></tr>
+<tr><td>Ball found by background subtraction + colour</td><td>91% of frames</td></tr>
+<tr><td>Shots reconstructed</td><td>16, each fitted to 1.8&ndash;4.0 px</td></tr>
+<tr><td>First bounces</td><td>all 16 in, alternating sides</td></tr>
+<tr><td>Runtime</td><td>46 s for 26 s of video, CPU only, no cost</td></tr>
+</table>
+<figure>
+<img src="/assets/tennis3d/close-call.jpg" alt="Overhead bounce map, 3D view and stats panel: shot 16 lands on the right singles sideline, called IN with a margin of 1.3 cm" width="1328" height="1080" loading="lazy">
+<figcaption>The closest call of the rally (shot 16, bounce at about 24.8 s) lands on the singles sideline: IN. This run says 1.3 cm; across runs it moved between 1 and 8 cm, so &ldquo;in by a few cm&rdquo; is the honest reading (one pixel is 1&ndash;2 cm at the far sideline).</figcaption>
+</figure>
+<p>That a real ball flight fits every shot of an AI-generated video to within a few pixels is interesting on its own: the video model has learned fairly physical ball motion.</p>
+
+<h2>What this does not prove</h2>
+<ul>
+<li><strong>No ground truth on the clip.</strong> It is AI-generated, so there I can only show the reconstruction is consistent (low reprojection error, physical bounces), not that it is correct. The centimetre figures come from simulation.</li>
+<li><strong>The hit times were picked by hand,</strong> from the ball track and the hit sounds, and checked frame by frame. Four automatic hit detectors passed their simulated tests but failed on this clip.</li>
+<li><strong>The learned model did not transfer.</strong> Trained at 50 fps with another camera, it is off by 39&ndash;777 px on the 24 fps clip. The physics fit works at any frame rate.</li>
+<li><strong>The renders are simple.</strong> Depth networks may do better on real footage than on flat-shaded renders, though the few-pixel ball is the same problem in real video.</li>
+<li><strong>No comparison with Astra's own numbers,</strong> because none were published.</li>
+</ul>
+
+<h2>What I learned</h2>
+<ul>
+<li>Known geometry and known physics turn an ill-posed problem into a small least-squares fit: centimetre accuracy, seconds on a CPU, and every number can be checked.</li>
+<li>A learned model is a good starting guess for physics, not a replacement for it: the hybrid beat both of its parts.</li>
+<li>Building the simulator first was what made the comparison possible. Without ground truth, &ldquo;it looks right&rdquo; is all anyone, including OpenAI, can claim.</li>
+</ul>
