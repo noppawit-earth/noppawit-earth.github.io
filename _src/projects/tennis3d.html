@@ -1,5 +1,5 @@
 title: Rebuilding OpenAI's tennis demo with classical computer vision
-description: A tennis ball's 3D flight from one camera, rebuilt with court calibration and ball physics, measured against depth networks and a learned model on simulated rallies with exact ground truth: 6.4 cm median error, 2.3 s per rally on a CPU.
+description: A tennis ball's 3D flight from one camera, rebuilt with court calibration and ball physics and compared with GPT-6.3 Astra's published result: 6.4 cm median error on simulated rallies, and a different call on the rally's closest bounce.
 nav: projects
 date: 2026-12
 when: Dec 2026
@@ -11,11 +11,11 @@ selected: yes
 ---
 <h1>Rebuilding OpenAI's tennis demo with classical computer vision</h1>
 <p class="meta">Dec 2026 &middot; Side project &middot; Python, NumPy, SciPy, OpenCV, PyTorch &middot; <a href="https://github.com/Silicon-Melter/tennis3d">Code on GitHub</a></p>
-<p class="lead">OpenAI launched GPT-6.3 Astra with a demo that rebuilds a tennis rally in 3D from one camera, with no accuracy, cost or runtime given. I rebuilt the same task with court calibration and ball physics and measured it on simulated rallies where the true path is known: <strong>6.4 cm</strong> median 3D error, 152 of 153 in/out calls right, 2.3 s per rally on a CPU.</p>
+<p class="lead">OpenAI launched GPT-6.3 Astra with a demo that rebuilds a tennis rally in 3D from one camera, with no accuracy, cost or runtime given. I rebuilt the same task with court calibration and ball physics and measured it on simulated rallies where the true path is known: <strong>6.4 cm</strong> median 3D error, 152 of 153 in/out calls right, 2.3 s per rally on a CPU. On OpenAI's own clip, our bounces agree with Astra's published ones to a median of 36 cm, except on the rally's closest call: Astra's overhead view has it <strong>out by about 10 cm</strong>, and the physics fit has it <strong>in</strong>.</p>
 
 <figure>
-<video src="/assets/tennis3d/demo.mp4" poster="/assets/tennis3d/demo-poster.jpg" controls muted playsinline preload="none" width="100%"></video>
-<figcaption>The rally from OpenAI's demo clip, reconstructed by the hybrid method. Left: every first bounce seen from above. Right: the 3D path with its shadow, and each shot's speed, net clearance and call. OpenAI's footage itself is not shown here.</figcaption>
+<video src="/assets/tennis3d/side-by-side.mp4" poster="/assets/tennis3d/side-by-side-poster.jpg" controls muted playsinline preload="none" width="100%"></video>
+<figcaption>Top left: OpenAI's AI-generated demo clip (from the <a href="https://openai.com/index/introducing-gpt-6-3-astra/">GPT-6.3 Astra launch post</a>), with our 3D path projected back onto it. Top right: our 3D reconstruction. Bottom: every first bounce from above, and the current shot's speed, net clearance and call. With sound; unmute to hear the hits the method listens for.</figcaption>
 </figure>
 
 <h2>Why it is possible</h2>
@@ -62,10 +62,33 @@ selected: yes
 <tr><td>Runtime</td><td>46 s for 26 s of video, CPU only, no cost</td></tr>
 </table>
 <figure>
-<img src="/assets/tennis3d/close-call.jpg" alt="Overhead bounce map, 3D view and stats panel: shot 16 lands on the right singles sideline, called IN with a margin of 1.3 cm" width="1328" height="1080" loading="lazy">
-<figcaption>The closest call of the rally (shot 16, bounce at about 24.8 s) lands on the singles sideline: IN. This run says 1.3 cm; across runs it moved between 1 and 8 cm, so &ldquo;in by a few cm&rdquo; is the honest reading (one pixel is 1&ndash;2 cm at the far sideline).</figcaption>
+<video src="/assets/tennis3d/close-call-slowmo.mp4" poster="/assets/tennis3d/close-call-slowmo-poster.jpg" controls muted playsinline preload="none" width="100%"></video>
+<figcaption>The closest call of the rally (shot 16, bounce at about 24.8 s) at &frac14; speed, with a 3&times; zoom on the far singles sideline: IN. This run says 1.3 cm; across runs it moved between 1 and 8 cm, so &ldquo;in by a few cm&rdquo; is the honest reading (one pixel is 1&ndash;2 cm at the far sideline).</figcaption>
 </figure>
 <p>That a real ball flight fits every shot of an AI-generated video to within a few pixels is interesting on its own: the video model has learned fairly physical ball motion.</p>
+
+
+<h2>What Astra published, and how it compares</h2>
+<p>OpenAI's page shows Astra's result as an interactive widget: a yellow trail on the clip, a perspective view and an overhead view. The page's code holds the data behind it, and it is less than the views suggest:</p>
+<ul>
+<li>a 2D ball position in the image for each of the clip's 674 frames, and the frame of each hit and bounce, with an audio timeline (hits, bounces, shoe squeaks, grunts, crowd);</li>
+<li>a short formula, run in the browser, that turns these into 3D. It assumes a fixed court perspective, puts the ball 1 m above the ground at every rally hit (2.65 m at the serve) and on the ground at every bounce, and interpolates the depth <em>linearly</em> in between. There is no gravity, drag or spin in it.</li>
+</ul>
+<p>The page does not say whether Astra produced that formula or OpenAI's web team wrote it to display Astra's 2D output. Either way, I recomputed the 3D bounces exactly as the page does and put them next to ours.</p>
+<figure>
+<img src="/assets/tennis3d/astra-vs-ours.svg" alt="Overhead court with the 16 first bounces of the rally: green circles for our physics fit and yellow crosses for Astra, mostly close together. A zoomed inset of shot 16 shows our ball touching the singles sideline (IN by 1.3 cm) and Astra's ball beyond it (OUT by 9.6 cm)" width="1440" height="598" loading="lazy">
+<figcaption>The 16 first bounces. Across the court the two agree closely; along the court (depth, the hard direction from one camera) they differ more: median 36 cm, worst 2.9 m. On shot 16 the across-court difference of 11 cm is enough to flip the call.</figcaption>
+</figure>
+<table>
+<tr><th></th><th>Our physics fit (H)</th><th>Astra, as published</th></tr>
+<tr><td>Hit times</td><td>16, picked by hand and checked frame by frame</td><td>18 (one serve before our window, one after the point ended)</td></tr>
+<tr><td>Hit time agreement</td><td colspan="2">within 5 ms on 14 of the 16 shared hits; 34 ms and 136 ms on the other two</td></tr>
+<tr><td>3D model</td><td>ball flight with gravity, drag, spin and bounce, fitted to every frame</td><td>depth interpolated linearly between hits (1 m) and bounces (0 m)</td></tr>
+<tr><td>First bounces in</td><td>16 of 16</td><td>15 of 16</td></tr>
+<tr><td>Shot 16 (the close call)</td><td><strong>IN</strong>, ball centre 1.3 cm inside the line's outer edge</td><td><strong>OUT</strong>, ball centre 9.6 cm beyond it</td></tr>
+<tr><td>Accuracy, cost, runtime</td><td>6.4 cm median (simulated); 46 s on a CPU; free</td><td>not published</td></tr>
+</table>
+<p>Which call is right? The clip is AI-generated, so there is no true answer to check against. Three things point to <strong>in</strong>: a ball flight that obeys physics fits that shot to 4 px; in the frames themselves the ball touches the sideline; and OpenAI's own audio timeline starts the crowd's reaction at that bounce, as for a winner. It is also the only first bounce that Astra's published view puts out, so it is most likely the one a critic meant when he said the overhead view calls out a ball that the video shows in.</p>
 
 <h2>What this does not prove</h2>
 <ul>
@@ -73,7 +96,7 @@ selected: yes
 <li><strong>The hit times were picked by hand,</strong> from the ball track and the hit sounds, and checked frame by frame. Four automatic hit detectors passed their simulated tests but failed on this clip.</li>
 <li><strong>The learned model did not transfer.</strong> Trained at 50 fps with another camera, it is off by 39&ndash;777 px on the 24 fps clip. The physics fit works at any frame rate.</li>
 <li><strong>The renders are simple.</strong> Depth networks may do better on real footage than on flat-shaded renders, though the few-pixel ball is the same problem in real video.</li>
-<li><strong>No comparison with Astra's own numbers,</strong> because none were published.</li>
+<li><strong>Astra's side is what the page shows,</strong> recomputed from the page's own data and formula. Astra may hold a better 3D estimate that the widget doesn't display.</li>
 </ul>
 
 <h2>What I learned</h2>
