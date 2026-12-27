@@ -68,7 +68,7 @@ selected: yes
 <p>A real ball flight fits every shot of this AI-generated video to within a few pixels, but often only by starting the shot in the wrong place (see the limits below), so this doesn't show that the video's ball motion is physical.</p>
 
 
-<h2>What Astra published, and how it compares</h2>
+<h2 id="astra-vs-ours">What Astra published, and how it compares</h2>
 <p>OpenAI's page shows Astra's result as an interactive widget: a yellow trail on the clip, a perspective view and an overhead view. The page's code holds the data behind it, and it is less than the views suggest:</p>
 <ul>
 <li>a 2D ball position in the image for each of the clip's 674 frames, and the frame of each hit and bounce, with an audio timeline (hits, bounces, shoe squeaks, grunts, crowd);</li>
@@ -76,8 +76,8 @@ selected: yes
 </ul>
 <p>The page does not say whether Astra produced that formula or OpenAI's web team wrote it to display Astra's 2D output. Either way, I recomputed the 3D bounces exactly as the page does and put them next to ours.</p>
 <figure>
-<video src="/assets/tennis3d/astra-vs-ours-3d.mp4" poster="/assets/tennis3d/astra-vs-ours-3d-poster.jpg" controls muted playsinline preload="none" width="100%"></video>
-<figcaption>Astra's 3D output (left) and ours (right), drawn with the same camera, with the current shot from the side below. Neither is right everywhere. Many of our shots start in the wrong place and the path jumps at the hits. Astra's path joins up, but passes below the top of the net on 5 of 16 shots (ours on 1).</figcaption>
+<video src="/assets/tennis3d/footage-vs-3d.mp4" poster="/assets/tennis3d/footage-vs-3d-poster.jpg" controls muted playsinline preload="none" width="100%"></video>
+<figcaption>Top: OpenAI's demo clip (from the <a href="https://openai.com/index/introducing-gpt-6-3-astra/">launch post</a>). Middle: Astra's 3D output (left) and ours (right), drawn with the same camera. Bottom: the current shot from the side. Neither is right everywhere. Many of our shots start in the wrong place and the path jumps at the hits. Astra's path joins up, but passes below the top of the net on 5 of 16 shots (ours on 1).</figcaption>
 </figure>
 <figure>
 <img src="/assets/tennis3d/astra-vs-ours.svg" alt="Overhead court with the 16 first bounces of the rally: green circles for our physics fit and yellow crosses for Astra, mostly close together. A zoomed inset of shot 16 shows our ball touching the singles sideline (IN by 1.3 cm) and Astra's ball beyond it (OUT by 9.6 cm)" width="1440" height="598" loading="lazy">
